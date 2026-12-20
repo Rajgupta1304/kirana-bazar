@@ -145,16 +145,27 @@ router.post('/', optionalAuthMiddleware, async (req, res) => {
       });
     }
 
-    const deliveryFee = totalAmount > 199 ? 0 : 15;
+    const deliveryFee = totalAmount >= 500 ? 0 : 15;
     const grandTotal = totalAmount + deliveryFee + tip;
+
+    let resolvedAddress = typeof customerDetails?.address === 'string' ? customerDetails.address.trim() : '';
+    if (!resolvedAddress && userId) {
+      try {
+        const User = (await import('../models/User.js')).default;
+        const dbUser = await User.findOne({ id: userId });
+        if (dbUser && dbUser.address && dbUser.address.trim()) {
+          resolvedAddress = dbUser.address.trim();
+        }
+      } catch (_) {}
+    }
 
     const newOrderObj = {
       id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
       userId,
       storeId: storeId,
-      customerName: customerDetails?.name || req.user?.name || 'Rahul Sharma',
-      customerPhone: customerDetails?.phone || '+91 98989 12345',
-      address: customerDetails?.address || 'B-12, Sector 14, Metro Heights',
+      customerName: customerDetails?.name || req.user?.name || 'Customer',
+      customerPhone: customerDetails?.phone || '',
+      address: resolvedAddress,
       items: finalItems,
       totalAmount,
       deliveryFee,

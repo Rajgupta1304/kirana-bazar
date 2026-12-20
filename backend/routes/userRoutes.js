@@ -31,13 +31,14 @@ router.post('/', async (req, res) => {
     const assignedRole = ['Customer', 'Shopkeeper', 'Admin', 'Delivery Partner'].includes(role) ? role : 'Customer';
     const userId = (assignedRole === 'Shopkeeper' ? 'shop_' : 'usr_') + Date.now();
     
-    // Note: shopName and address are omitted from User model in new architecture
     const newUserObj = {
       id: userId,
       name,
       email: email.toLowerCase(),
       phone,
       password, // Note: In production this must be hashed
+      address: typeof address === 'string' ? address.trim() : '',
+      shopName: typeof shopName === 'string' ? shopName.trim() : '',
       role: assignedRole,
       status: status || 'Active',
       vehicle: vehicle || 'EV Scooter',

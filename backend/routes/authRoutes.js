@@ -118,6 +118,8 @@ router.post('/register', async (req, res) => {
       email: email.toLowerCase(),
       phone,
       password,
+      address: typeof address === 'string' ? address.trim() : '',
+      shopName: typeof shopName === 'string' ? shopName.trim() : '',
       role: assignedRole,
       status: 'Active',
       createdAt: new Date()

@@ -88,6 +88,15 @@ class _AuthScreenState extends State<AuthScreen> {
         );
         return;
       }
+      if (regAddressCtrl.text.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please enter your delivery address'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
+      }
     }
 
     setState(() => isLoading = true);
@@ -101,9 +110,7 @@ class _AuthScreenState extends State<AuthScreen> {
           regEmailCtrl.text.trim(),
           regPhoneCtrl.text.trim(),
           regPwdCtrl.text.trim(),
-          regAddressCtrl.text.trim().isNotEmpty
-              ? regAddressCtrl.text.trim()
-              : 'Main Bazaar, Sector 14',
+          regAddressCtrl.text.trim(),
         );
       }
     } catch (e) {

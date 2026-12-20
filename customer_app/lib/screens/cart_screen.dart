@@ -147,20 +147,40 @@ class CartScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: Colors.grey.shade200),
                     ),
-                    child: Column(
-                      children: [
-                        _BillRow(title: 'Item Total', amount: cart.totalAmount),
-                        const _BillRow(title: 'Delivery Fee', amount: 15),
-                        const _BillRow(title: 'Handling Fee', amount: 5),
-                        const Divider(height: 24),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    child: Builder(
+                      builder: (context) {
+                        final double deliveryFee = cart.totalAmount >= 500 ? 0.0 : 15.0;
+                        final double grandTotal = cart.totalAmount + deliveryFee;
+                        return Column(
                           children: [
-                            const Text('To Pay', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                            Text('₹${cart.totalAmount + 20}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                            _BillRow(title: 'Item Total', amount: cart.totalAmount),
+                            _BillRow(
+                              title: 'Delivery Fee',
+                              amount: deliveryFee,
+                              isFree: deliveryFee == 0,
+                            ),
+                            if (cart.totalAmount < 500)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    'Add ₹${(500 - cart.totalAmount).toStringAsFixed(0)} more for FREE delivery',
+                                    style: const TextStyle(fontSize: 11, color: AppTheme.accent, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ),
+                            const Divider(height: 24),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('To Pay', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                                Text('₹${grandTotal.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                              ],
+                            ),
                           ],
-                        ),
-                      ],
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(height: 100),
@@ -302,7 +322,7 @@ class CartScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('₹${cart.totalAmount + 20}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  Text('₹${(cart.totalAmount + (cart.totalAmount >= 500 ? 0.0 : 15.0)).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                   const Text('TOTAL', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
                 ],
               ),
@@ -324,7 +344,8 @@ class CartScreen extends StatelessWidget {
 class _BillRow extends StatelessWidget {
   final String title;
   final double amount;
-  const _BillRow({required this.title, required this.amount});
+  final bool isFree;
+  const _BillRow({required this.title, required this.amount, this.isFree = false});
 
   @override
   Widget build(BuildContext context) {
@@ -334,7 +355,9 @@ class _BillRow extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(title, style: const TextStyle(color: AppTheme.textSecondary, fontWeight: FontWeight.w500)),
-          Text('₹$amount', style: const TextStyle(fontWeight: FontWeight.bold)),
+          isFree
+              ? const Text('FREE', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF0C831F)))
+              : Text('₹${amount.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold)),
         ],
       ),
     );

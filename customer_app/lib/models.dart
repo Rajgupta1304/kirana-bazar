@@ -191,6 +191,8 @@ class StoreBranch {
 
 class Order {
   final String id;
+  final double totalAmount;
+  final double deliveryFee;
   final double grandTotal;
   final String status;
   final List<dynamic> items;
@@ -209,6 +211,8 @@ class Order {
 
   Order({
     required this.id,
+    this.totalAmount = 0.0,
+    this.deliveryFee = 0.0,
     required this.grandTotal,
     required this.status,
     required this.items,
@@ -239,11 +243,32 @@ class Order {
         ? custDetails['address'].toString()
         : (json['address']?.toString() ?? '');
 
+    final parsedItems = (json['items'] as List<dynamic>?) ?? [];
+    double parsedTotalAmount = _toDouble(json['totalAmount']);
+    if (parsedTotalAmount <= 0 && parsedItems.isNotEmpty) {
+      parsedTotalAmount = parsedItems.fold(0.0, (sum, item) {
+        if (item is Map) {
+          final qty = _toDouble(item['quantity'] ?? 1);
+          final price = _toDouble(item['unitPrice'] ?? item['price'] ?? 0);
+          return sum + (qty * price);
+        }
+        return sum;
+      });
+    }
+    final parsedGrandTotal = _toDouble(json['grandTotal'] ?? json['totalAmount']);
+    final parsedDeliveryFee = json['deliveryFee'] != null
+        ? _toDouble(json['deliveryFee'])
+        : (parsedGrandTotal > parsedTotalAmount
+            ? (parsedGrandTotal - parsedTotalAmount)
+            : (parsedTotalAmount > 0 && parsedTotalAmount < 500 ? 15.0 : 0.0));
+
     return Order(
       id: json['id']?.toString() ?? json['_id']?.toString() ?? '',
-      grandTotal: _toDouble(json['grandTotal'] ?? json['totalAmount']),
+      totalAmount: parsedTotalAmount,
+      deliveryFee: parsedDeliveryFee,
+      grandTotal: parsedGrandTotal,
       status: rawStatus,
-      items: (json['items'] as List<dynamic>?) ?? [],
+      items: parsedItems,
       customerName: name,
       address: addr,
       createdAt: json['createdAt']?.toString() ?? '',
@@ -298,7 +323,7 @@ class User {
       name: json['name']?.toString() ?? 'Customer',
       phone: json['phone']?.toString() ?? '',
       email: json['email']?.toString() ?? '',
-      address: parsedAddress.isNotEmpty ? parsedAddress : 'B-12, Sector 14, Metro Heights',
+      address: parsedAddress.trim(),
       role: json['role']?.toString() ?? 'Customer',
       profileImage: json['profileImage']?.toString() ?? json['avatar']?.toString() ?? '',
     );

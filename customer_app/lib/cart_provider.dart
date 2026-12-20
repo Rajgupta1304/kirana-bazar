@@ -152,27 +152,31 @@ class CartProvider with ChangeNotifier {
   }
 
   void setDeliveryAddress(String address) {
-    if (address.trim().isEmpty) return;
-    if (!_savedAddresses.contains(address.trim())) {
-      _savedAddresses.insert(0, address.trim());
-    }
+    final trimmed = address.trim();
+    if (trimmed.isEmpty) return;
+    _savedAddresses.remove(trimmed);
+    _savedAddresses.insert(0, trimmed);
     if (_currentUser != null) {
       _currentUser = User(
         id: _currentUser!.id,
         name: _currentUser!.name,
         email: _currentUser!.email,
         phone: _currentUser!.phone,
-        address: address.trim(),
+        address: trimmed,
         role: _currentUser!.role,
+        profileImage: _currentUser!.profileImage,
       );
       updateUser(_currentUser!);
+      if (_currentUser!.id.isNotEmpty && _currentUser!.id != 'usr_guest' && _currentUser!.id != 'usr_demo_1') {
+        ApiService.updateUser(_currentUser!.id, address: trimmed).catchError((_) => null);
+      }
     } else {
       _currentUser = User(
         id: 'usr_1',
         name: 'Guest Customer',
         email: 'customer@kiranabazar.com',
         phone: '+91 98765 43210',
-        address: address.trim(),
+        address: trimmed,
         role: 'Customer',
       );
       updateUser(_currentUser!);
@@ -249,8 +253,9 @@ class CartProvider with ChangeNotifier {
   void setUser(User user, {String? token}) {
     _currentUser = user;
     _selectedTabIndex = 0;
-    if (user.address.isNotEmpty && !_savedAddresses.contains(user.address)) {
-      _savedAddresses.insert(0, user.address);
+    if (user.address.trim().isNotEmpty) {
+      _savedAddresses.remove(user.address.trim());
+      _savedAddresses.insert(0, user.address.trim());
     }
     notifyListeners();
 

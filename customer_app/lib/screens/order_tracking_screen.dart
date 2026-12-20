@@ -858,7 +858,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with SingleTi
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      currentOrder.address.isNotEmpty ? currentOrder.address : 'B-12, Sector 14, Metro Heights',
+                      currentOrder.address.isNotEmpty ? currentOrder.address : 'Address not provided',
                       style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.3),
                     ),
                   ],
@@ -924,11 +924,19 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with SingleTi
             );
           }),
           const Divider(height: 22, color: Color(0xFFF1F5F9)),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Delivery Fee', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-              Text('FREE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0C831F))),
+              const Text('Delivery Fee', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              currentOrder.deliveryFee > 0
+                  ? Text(
+                      '₹${currentOrder.deliveryFee.toStringAsFixed(0)}',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    )
+                  : const Text(
+                      'FREE',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0C831F)),
+                    ),
             ],
           ),
           const SizedBox(height: 6),
