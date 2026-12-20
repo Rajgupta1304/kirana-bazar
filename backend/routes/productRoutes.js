@@ -513,41 +513,69 @@ router.delete('/inventory/:productId', authMiddleware, requireShopkeeper, async 
 });
 
 // PATCH /api/products/:id/stock
-// Update stock in StoreInventory
+// Update stock in StoreInventory (auto-creates StoreInventory if missing for a valid master product)
 router.patch('/:id/stock', authMiddleware, requireShopkeeper, async (req, res) => {
   try {
     const { stock, storeId } = req.body;
-    let targetStoreId = storeId;
+    const newStock = Math.max(0, Number(stock) || 0);
+    let targetStoreId = storeId || req.user.storeId;
 
     if (isMongoConnected) {
-      if (req.user.role === 'Shopkeeper') {
+      if (req.user.role === 'Shopkeeper' || req.user.role === 'Store Manager') {
         const staff = await StoreStaff.findOne({ userId: req.user.id, status: 'ACTIVE' });
-        if (!staff) return res.status(403).json({ error: 'Store not assigned' });
-        targetStoreId = staff.storeId;
+        if (staff && staff.storeId) {
+          targetStoreId = staff.storeId;
+        } else if (!targetStoreId) {
+          const store = await Store.findOne({ managerId: req.user.id });
+          targetStoreId = store?.id || 'store_1';
+        }
+      } else if (!targetStoreId) {
+        const defaultStore = await Store.findOne({ active: { $ne: false } }).sort({ createdAt: 1 });
+        targetStoreId = defaultStore?.id || 'store_1';
       }
 
       if (!targetStoreId) return res.status(400).json({ error: 'storeId required' });
 
-      const inv = await StoreInventory.findOne({ productId: req.params.id, storeId: targetStoreId });
-      if (!inv) return res.status(404).json({ error: 'Inventory not found' });
+      let inv = await StoreInventory.findOne({ productId: req.params.id, storeId: targetStoreId });
+      let prevStock = 0;
 
-      // Import dynamically
-      const InventoryTransaction = (await import('../models/InventoryTransaction.js')).default;
-      
-      const prevStock = inv.stock;
-      inv.stock = stock;
-      await inv.save();
+      if (!inv) {
+        const product = await Product.findOne({ id: req.params.id });
+        if (!product) return res.status(404).json({ error: 'Product not found' });
 
-      await InventoryTransaction.create({
-        storeId: targetStoreId,
-        productId: req.params.id,
-        type: stock > prevStock ? 'STOCK_IN' : 'STOCK_OUT',
-        quantity: Math.abs(stock - prevStock),
-        previousStock: prevStock,
-        newStock: stock,
-        reason: 'Manual adjustment',
-        createdBy: targetStoreId
-      });
+        const sellingPrice = Number(product.defaultPrice || product.price || product.mrp || 0);
+        const mrpVal = Number(product.mrp || sellingPrice);
+
+        inv = await StoreInventory.create({
+          id: 'inv_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          storeId: targetStoreId,
+          productId: product.id,
+          price: sellingPrice,
+          sellingPrice: sellingPrice,
+          mrp: mrpVal,
+          stock: newStock,
+          isAvailable: true
+        });
+      } else {
+        prevStock = inv.stock || 0;
+        inv.stock = newStock;
+        inv.isAvailable = true;
+        await inv.save();
+      }
+
+      try {
+        const InventoryTransaction = (await import('../models/InventoryTransaction.js')).default;
+        await InventoryTransaction.create({
+          storeId: targetStoreId,
+          productId: req.params.id,
+          type: newStock >= prevStock ? 'STOCK_IN' : 'STOCK_OUT',
+          quantity: Math.abs(newStock - prevStock),
+          previousStock: prevStock,
+          newStock: newStock,
+          reason: 'Manual adjustment',
+          createdBy: req.user.id || targetStoreId
+        });
+      } catch (_) {}
 
       return res.json(inv);
     }

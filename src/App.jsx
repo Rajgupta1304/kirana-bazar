@@ -218,7 +218,9 @@ export default function App() {
   };
 
   const handleUpdateStock = async (id, stock) => {
-    const storeId = (currentUser?.role === 'Shopkeeper' || currentUser?.role === 'Store Manager') ? currentUser.storeId : null;
+    const storeId = (currentUser?.role === 'Shopkeeper' || currentUser?.role === 'Store Manager')
+      ? (currentUser.storeId || 'store_1')
+      : (stores[0]?.id || 'store_1');
     await apiClient.updateStock(id, stock, storeId);
     db.updateStock(id, stock);
     loadData(currentUser);
