@@ -114,20 +114,21 @@ router.get('/', async (req, res) => {
       });
     } else {
       return res.json({
-        totalCustomers: 15,
-        totalStores: 2,
-        totalStoreManagers: 2,
-        totalDeliveryPartners: 5,
-        todaysOrders: 10,
-        todaysRevenue: 2500,
-        pendingOrders: 3,
-        cancelledOrders: 1,
-        activeDeliveries: 2,
-        lowStockCount: 4,
+        totalCustomers: 0,
+        totalStores: 0,
+        totalStoreManagers: 0,
+        totalDeliveryPartners: 0,
+        todaysOrders: 0,
+        todaysRevenue: 0,
+        pendingOrders: 0,
+        cancelledOrders: 0,
+        activeDeliveries: 0,
+        lowStockCount: 0,
         // Legacy compat
-        totalSales: 2500,
-        totalOrders: 10,
-        activeOrders: 3
+        totalSales: 0,
+        totalOrders: 0,
+        activeOrders: 0,
+        branchBreakdown: []
       });
     }
   } catch (err) {

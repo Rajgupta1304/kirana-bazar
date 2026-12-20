@@ -299,55 +299,8 @@ const INITIAL_DRIVERS = [
   { id: 'drv_3', name: 'Amit Singh', phone: '+91 99887 66554', rating: 4.95, vehicle: 'EV Bike (DL-02-XY-9876)', totalDeliveries: 740, status: 'On Delivery', shopkeeperId: 'shop_2', shopkeeperName: 'Verma Organic & Fresh Mart' }
 ];
 
-// Initial Demo Orders
-const INITIAL_ORDERS = [
-  {
-    id: 'ORD-9821',
-    userId: 'usr_1',
-    shopkeeperId: 'shop_1',
-    customerName: 'Rahul Sharma',
-    customerPhone: '+91 98989 12345',
-    address: 'Flat 402, Green Valley Apts, Sector 62',
-    items: [
-      { id: 'prod_1', name: 'Amul Taaza Toned Fresh Milk', quantity: 2, price: 27, unit: '500 ml' },
-      { id: 'prod_6', name: 'Lay\'s India\'s Magic Masala Chips', quantity: 1, price: 50, unit: '115 g' }
-    ],
-    totalAmount: 104,
-    deliveryFee: 15,
-    tip: 10,
-    grandTotal: 129,
-    paymentMethod: 'UPI',
-    status: 'Out for Delivery',
-    driverId: 'drv_1',
-    driverName: 'Ramesh Kumar',
-    driverPhone: '+91 98765 43210',
-    createdAt: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
-    estimatedDeliveryMins: 10
-  },
-  {
-    id: 'ORD-9822',
-    userId: 'usr_2',
-    shopkeeperId: 'shop_2',
-    customerName: 'Priya Patel',
-    customerPhone: '+91 98765 11223',
-    address: 'Flat 502, Sunshine Apts, Sector 62',
-    items: [
-      { id: 'prod_4', name: 'Fresh Hydroponic Tomatoes', quantity: 1, price: 32, unit: '500 g' },
-      { id: 'prod_5', name: 'Crisp Green Farm Broccoli', quantity: 1, price: 79, unit: '1 pc' }
-    ],
-    totalAmount: 111,
-    deliveryFee: 15,
-    tip: 20,
-    grandTotal: 146,
-    paymentMethod: 'UPI',
-    status: 'Received',
-    driverId: 'drv_3',
-    driverName: 'Amit Singh',
-    driverPhone: '+91 99887 66554',
-    createdAt: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
-    estimatedDeliveryMins: 10
-  }
-];
+// Initial Demo Orders (kept empty for clean dashboard)
+const INITIAL_ORDERS = [];
 
 class DatabaseService {
   constructor() {

@@ -336,15 +336,7 @@ async function seedInitialData() {
     console.warn('Driver seed warning:', e.message);
   }
 
-  // 7. Seed Orders
-  try {
-    const orderCount = await Order.countDocuments();
-    if (orderCount === 0) {
-      await Order.insertMany(SEED_ORDERS);
-    }
-  } catch (e) {
-    console.warn('Order seed warning:', e.message);
-  }
+  // 7. Orders: keep clean on startup (no demo order auto-seeding)
 }
 
 export async function syncApprovedPriceRequests() {
