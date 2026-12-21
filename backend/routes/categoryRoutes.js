@@ -28,13 +28,14 @@ router.get('/', async (req, res) => {
 // POST /api/categories
 router.post('/', async (req, res) => {
   try {
-    const { name, icon } = req.body;
+    const { name, icon, image } = req.body;
     if (!name) return res.status(400).json({ error: 'Name is required' });
 
     const newCat = {
       id: 'cat_' + Date.now(),
-      name,
+      name: name.trim(),
       icon: icon || '🛍️',
+      image: typeof image === 'string' ? image.trim() : '',
       color: 'bg-emerald-50 text-emerald-700'
     };
 
