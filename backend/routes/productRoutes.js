@@ -138,6 +138,78 @@ let memoryProducts = [
   }
 ];
 
+// Helper: decode a data URI or raw base64 image string into { mimeType, buffer }
+function decodeImagePayload(imageStr) {
+  if (!imageStr || typeof imageStr !== 'string') return null;
+  const trimmed = imageStr.trim();
+  const dataUriMatch = trimmed.match(/^data:([^;]+);base64,(.+)$/s);
+  if (dataUriMatch) {
+    return {
+      mimeType: dataUriMatch[1],
+      buffer: Buffer.from(dataUriMatch[2], 'base64')
+    };
+  }
+  if (trimmed.length > 100 && !trimmed.startsWith('http') && !trimmed.startsWith('/')) {
+    let mimeType = 'image/jpeg';
+    if (trimmed.startsWith('iVBORw')) mimeType = 'image/png';
+    else if (trimmed.startsWith('R0lGOD')) mimeType = 'image/gif';
+    else if (trimmed.startsWith('UklGR')) mimeType = 'image/webp';
+    return {
+      mimeType,
+      buffer: Buffer.from(trimmed, 'base64')
+    };
+  }
+  return null;
+}
+
+const LIGHTWEIGHT_PRODUCT_PIPELINE = [
+  { $sort: { createdAt: -1 } },
+  {
+    $addFields: {
+      image: {
+        $cond: {
+          if: {
+            $and: [
+              { $eq: [{ $type: '$image' }, 'string'] },
+              {
+                $or: [
+                  { $eq: [{ $substrBytes: ['$image', 0, 5] }, 'data:'] },
+                  { $gt: [{ $strLenBytes: '$image' }, 512] }
+                ]
+              }
+            ]
+          },
+          then: { $concat: ['/api/products/', '$id', '/image'] },
+          else: '$image'
+        }
+      }
+    }
+  }
+];
+
+// GET /api/products/:id/image
+// Serve binary image for products stored as base64 data URIs (keeps /api/products lightweight & fast)
+router.get('/:id/image', async (req, res) => {
+  try {
+    if (!isMongoConnected) return res.status(404).end();
+    const prod = await Product.findOne({ id: req.params.id }).select('image').lean();
+    if (!prod || !prod.image) return res.status(404).end();
+
+    if (prod.image.startsWith('http://') || prod.image.startsWith('https://')) {
+      return res.redirect(302, prod.image);
+    }
+
+    const decoded = decodeImagePayload(prod.image);
+    if (!decoded || !decoded.buffer.length) return res.status(404).end();
+
+    res.set('Content-Type', decoded.mimeType);
+    res.set('Cache-Control', 'public, max-age=86400');
+    return res.send(decoded.buffer);
+  } catch (err) {
+    return res.status(500).end();
+  }
+});
+
 // GET /api/products
 router.get('/', async (req, res) => {
   try {
@@ -179,7 +251,7 @@ router.get('/', async (req, res) => {
           status: 'APPROVED'
         });
 
-        const allProducts = await Product.find().sort({ createdAt: -1 });
+        const allProducts = await Product.aggregate(LIGHTWEIGHT_PRODUCT_PIPELINE);
 
         // Filter products visible to this store
         const visibleProducts = allProducts.filter(prod => {
@@ -254,7 +326,7 @@ router.get('/', async (req, res) => {
 
       // Return master catalog augmented with inventory pricing
       const inventories = await StoreInventory.find({ isAvailable: true });
-      const products = await Product.find().sort({ createdAt: -1 });
+      const products = await Product.aggregate(LIGHTWEIGHT_PRODUCT_PIPELINE);
 
       if (products.length > 0) {
         const merged = products.map(prod => {

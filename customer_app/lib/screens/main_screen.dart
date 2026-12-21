@@ -88,6 +88,9 @@ class _MainScreenState extends State<MainScreen> {
         child: BottomNavigationBar(
           currentIndex: currentIndex,
           onTap: (index) {
+            if (index == 0) {
+              cart.resetHomeFilters();
+            }
             cart.setTab(index);
           },
           selectedItemColor: const Color(0xFF0F172A),

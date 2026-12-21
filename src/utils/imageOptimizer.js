@@ -4,7 +4,7 @@
  * - If the file is a standard photo (JPEG, PNG, etc.), scales it down using an HTML5 Canvas to a max dimension of 1000px and 85% JPEG/PNG quality.
  *   This avoids bloated 10MB+ base64 payloads, speeds up API transfers to ~80-120KB, and prevents memory spikes.
  */
-export async function optimizeImageFile(file, maxWidth = 1000, maxHeight = 1000, quality = 0.85) {
+export async function optimizeImageFile(file, maxWidth = 600, maxHeight = 600, quality = 0.8) {
   if (!file) return { dataUrl: '', isAnimation: false };
 
   const isGif = file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif');

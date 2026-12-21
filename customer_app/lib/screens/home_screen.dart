@@ -25,6 +25,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool isLoading = true;
   String searchQuery = '';
   int _lastTab = 0;
+  int _lastHomeResetVersion = 0;
   String _lastSelectedCat = 'ALL';
   String _lastStoreId = 'store_1';
   final ScrollController _scrollController = ScrollController();
@@ -63,6 +64,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final currentCat = cart.selectedCategory;
     final currentStoreId = cart.selectedStoreId;
 
+    final currentHomeResetVersion = cart.homeResetVersion;
+
     if (currentStoreId != _lastStoreId) {
       _lastStoreId = currentStoreId;
       Future.microtask(() {
@@ -70,8 +73,25 @@ class _HomeScreenState extends State<HomeScreen> {
       });
     }
 
-    // When switching back to Home tab or switching category, reset search and scroll to top
-    if (currentTab == 0 && (_lastTab != 0 || currentCat != _lastSelectedCat)) {
+    // When user taps Home tab (Blinkit-style reset) or switches category, reset search and scroll to top
+    final homeResetTriggered = currentHomeResetVersion != _lastHomeResetVersion;
+    if (homeResetTriggered) {
+      _lastHomeResetVersion = currentHomeResetVersion;
+      if (_searchController.text.isNotEmpty || searchQuery.isNotEmpty) {
+        _searchController.clear();
+        searchQuery = '';
+      }
+      if (_scrollController.hasClients) {
+        _scrollController.jumpTo(0);
+      }
+      if (products.isEmpty && !isLoading) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && products.isEmpty && !isLoading) {
+            loadData();
+          }
+        });
+      }
+    } else if (currentTab == 0 && (_lastTab != 0 || currentCat != _lastSelectedCat)) {
       if (_searchController.text.isNotEmpty) {
         _searchController.clear();
         searchQuery = '';

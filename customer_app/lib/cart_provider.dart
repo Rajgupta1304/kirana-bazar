@@ -34,6 +34,7 @@ class CartProvider with ChangeNotifier {
   int _selectedTabIndex = 0;
   final List<int> _tabHistory = [0];
   int _ordersVersion = 0;
+  int _homeResetVersion = 0;
   Order? _recentlyPlacedOrder;
 
   String _selectedStoreId = 'store_1';
@@ -52,6 +53,7 @@ class CartProvider with ChangeNotifier {
   int get selectedTabIndex => _selectedTabIndex;
   List<int> get tabHistory => List.unmodifiable(_tabHistory);
   int get ordersVersion => _ordersVersion;
+  int get homeResetVersion => _homeResetVersion;
   Order? get recentlyPlacedOrder => _recentlyPlacedOrder;
   String get selectedCategory => _selectedCategory;
   List<Category> get categories => List.unmodifiable(_categories);
@@ -205,6 +207,12 @@ class CartProvider with ChangeNotifier {
 
   void clearCategoryFilter() {
     _selectedCategory = 'ALL';
+    notifyListeners();
+  }
+
+  void resetHomeFilters() {
+    _selectedCategory = 'ALL';
+    _homeResetVersion++;
     notifyListeners();
   }
 

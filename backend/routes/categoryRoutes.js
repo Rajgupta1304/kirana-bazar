@@ -11,11 +11,57 @@ let memoryCategories = [
   { id: 'cat_4', name: 'Cold Drinks & Juices', icon: '🥤', color: 'bg-red-50 text-red-700' }
 ];
 
+const LIGHTWEIGHT_CATEGORY_PIPELINE = [
+  {
+    $addFields: {
+      image: {
+        $cond: {
+          if: {
+            $and: [
+              { $eq: [{ $type: '$image' }, 'string'] },
+              {
+                $or: [
+                  { $eq: [{ $substrBytes: ['$image', 0, 5] }, 'data:'] },
+                  { $gt: [{ $strLenBytes: '$image' }, 512] }
+                ]
+              }
+            ]
+          },
+          then: { $concat: ['/api/categories/', '$id', '/image'] },
+          else: '$image'
+        }
+      }
+    }
+  }
+];
+
+// GET /api/categories/:id/image
+router.get('/:id/image', async (req, res) => {
+  try {
+    if (!isMongoConnected) return res.status(404).end();
+    const cat = await Category.findOne({ id: req.params.id }).select('image').lean();
+    if (!cat || !cat.image) return res.status(404).end();
+
+    if (cat.image.startsWith('http://') || cat.image.startsWith('https://')) {
+      return res.redirect(302, cat.image);
+    }
+
+    const match = cat.image.trim().match(/^data:([^;]+);base64,(.+)$/s);
+    if (!match) return res.status(404).end();
+
+    res.set('Content-Type', match[1]);
+    res.set('Cache-Control', 'public, max-age=86400');
+    return res.send(Buffer.from(match[2], 'base64'));
+  } catch (err) {
+    return res.status(500).end();
+  }
+});
+
 // GET /api/categories
 router.get('/', async (req, res) => {
   try {
     if (isMongoConnected) {
-      const categories = await Category.find();
+      const categories = await Category.aggregate(LIGHTWEIGHT_CATEGORY_PIPELINE);
       res.json(categories);
     } else {
       res.json(memoryCategories);
