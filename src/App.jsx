@@ -37,8 +37,35 @@ export default function App() {
 
   const [isAdminAuthOpen, setIsAdminAuthOpen] = useState(false);
 
-  // Admin Tab State: 'dashboard' | 'items' | 'categories' | 'orders' | 'users' | 'drivers'
-  const [adminTab, setAdminTab] = useState('dashboard');
+  // Admin Tab State: persisted across page refreshes via URL hash & localStorage
+  const VALID_TABS = ['dashboard', 'customers', 'store-managers', 'stores', 'items', 'categories', 'drivers', 'orders', 'price-requests', 'banners', 'rider'];
+  const [adminTab, setAdminTab] = useState(() => {
+    const hashTab = window.location.hash.replace(/^#/, '');
+    if (VALID_TABS.includes(hashTab)) return hashTab;
+    const savedTab = localStorage.getItem('kirana_admin_tab_v1');
+    if (savedTab && VALID_TABS.includes(savedTab)) return savedTab;
+    return 'dashboard';
+  });
+
+  useEffect(() => {
+    if (adminTab && VALID_TABS.includes(adminTab)) {
+      localStorage.setItem('kirana_admin_tab_v1', adminTab);
+      if (window.location.hash !== `#${adminTab}`) {
+        window.history.replaceState(null, '', `#${adminTab}`);
+      }
+    }
+  }, [adminTab]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const hashTab = window.location.hash.replace(/^#/, '');
+      if (VALID_TABS.includes(hashTab)) {
+        setAdminTab(hashTab);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -168,6 +195,8 @@ export default function App() {
 
   const handleLogout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('kirana_admin_tab_v1');
+    window.history.replaceState(null, '', window.location.pathname);
     db.logout();
     setCurrentUser(null);
     loadData(null);
