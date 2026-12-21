@@ -159,6 +159,11 @@ class CartScreen extends StatelessWidget {
                               amount: deliveryFee,
                               isFree: deliveryFee == 0,
                             ),
+                            const _BillRow(
+                              title: 'Handling Charge',
+                              amount: 0,
+                              isFree: true,
+                            ),
                             if (cart.totalAmount < 500)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 8),

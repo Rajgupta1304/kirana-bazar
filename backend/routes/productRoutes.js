@@ -284,13 +284,19 @@ router.get('/', async (req, res) => {
           let price = prod.defaultPrice || prod.price || prod.mrp || 30;
           if (approvedPrice !== null && !isNaN(approvedPrice) && approvedPrice > 0) {
             price = approvedPrice;
+          } else if (prod.defaultPrice !== undefined && prod.defaultPrice !== null && prod.defaultPrice > 0) {
+            price = prod.defaultPrice;
+          } else if (prod.price !== undefined && prod.price !== null && prod.price > 0) {
+            price = prod.price;
           } else if (inv && inv.price !== undefined && inv.price !== null) {
             price = inv.price;
           } else if (inv && inv.sellingPrice !== undefined && inv.sellingPrice !== null) {
             price = inv.sellingPrice;
           }
 
-          const mrp = inv ? (inv.mrp || prod.mrp) : (prod.mrp || price);
+          const mrp = (prod.mrp !== undefined && prod.mrp !== null && prod.mrp > 0)
+            ? prod.mrp
+            : (inv && inv.mrp ? inv.mrp : price);
           const stock = inv ? inv.stock : (prod.stock !== undefined && prod.stock !== null ? prod.stock : 0);
           
           // Self-heal: If an approved price exists without a StoreInventory entry, create it in the background
@@ -468,6 +474,21 @@ router.put('/:id', authMiddleware, requireAdmin, async (req, res) => {
         { new: true }
       );
       if (!updated) return res.status(404).json({ error: 'Product not found' });
+
+      // Sync updated Master MRP & default price down to branch StoreInventory records
+      const invSync = {};
+      if (updateData.mrp !== undefined) invSync.mrp = updateData.mrp;
+      if (updateData.defaultPrice !== undefined || updateData.price !== undefined) {
+        const masterPrice = updateData.defaultPrice ?? updateData.price;
+        invSync.price = masterPrice;
+        invSync.sellingPrice = masterPrice;
+      }
+      if (Object.keys(invSync).length > 0) {
+        try {
+          await StoreInventory.updateMany({ productId: req.params.id }, { $set: invSync });
+        } catch (_) {}
+      }
+
       return res.json(updated);
     }
     return res.status(500).json({ error: 'MongoDB required' });
