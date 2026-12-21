@@ -27,7 +27,14 @@ const LIGHTWEIGHT_CATEGORY_PIPELINE = [
               }
             ]
           },
-          then: { $concat: ['/api/categories/', '$id', '/image'] },
+          then: {
+            $concat: [
+              '/api/categories/',
+              '$id',
+              '/image?v=',
+              { $toString: { $ifNull: [{ $toLong: '$updatedAt' }, 1] } }
+            ]
+          },
           else: '$image'
         }
       }
@@ -91,6 +98,42 @@ router.post('/', async (req, res) => {
     } else {
       memoryCategories.push(newCat);
       res.status(201).json(newCat);
+    }
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// PUT /api/categories/:id
+router.put('/:id', async (req, res) => {
+  try {
+    const { name, icon, image } = req.body;
+    const updateData = { updatedAt: new Date() };
+    if (name !== undefined && String(name).trim()) updateData.name = String(name).trim();
+    if (icon !== undefined) updateData.icon = icon || '🛍️';
+    // Only overwrite image if caller explicitly sent a new data URI, external URL, or empty string (removal)
+    // Ignore if caller sent back the existing `/api/categories/.../image` proxy URL unchanged
+    if (image !== undefined && typeof image === 'string' && !image.startsWith('/api/categories/')) {
+      updateData.image = image.trim();
+    }
+
+    if (isMongoConnected) {
+      const updated = await Category.findOneAndUpdate(
+        { id: req.params.id },
+        { $set: updateData },
+        { new: true }
+      ).lean();
+      if (!updated) return res.status(404).json({ error: 'Category not found' });
+
+      if (updated.image && (updated.image.startsWith('data:') || updated.image.length > 512)) {
+        updated.image = `/api/categories/${updated.id}/image?v=${new Date(updated.updatedAt || Date.now()).getTime()}`;
+      }
+      return res.json(updated);
+    } else {
+      const idx = memoryCategories.findIndex(c => c.id === req.params.id);
+      if (idx === -1) return res.status(404).json({ error: 'Category not found' });
+      memoryCategories[idx] = { ...memoryCategories[idx], ...updateData };
+      return res.json(memoryCategories[idx]);
     }
   } catch (err) {
     res.status(500).json({ error: err.message });

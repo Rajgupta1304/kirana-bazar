@@ -107,6 +107,15 @@ export const apiClient = {
     return await res.json();
   },
 
+  async updateCategory(id, catData) {
+    const res = await fetch(`${API_BASE_URL}/categories/${id}`, {
+      method: 'PUT',
+      headers: getHeaders(),
+      body: JSON.stringify(catData)
+    });
+    return await res.json();
+  },
+
   async deleteCategory(id) {
     const res = await fetch(`${API_BASE_URL}/categories/${id}`, {
       method: 'DELETE',

@@ -677,9 +677,9 @@ export default function ItemManager({
 
       {/* Admin Master Product Add / Edit Modal (Only accessible by Admin) */}
       {isAdmin && showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl my-8 border">
-            <div className="flex justify-between items-center border-b pb-3">
+        <div className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[86vh] flex flex-col shadow-2xl border overflow-hidden">
+            <div className="flex justify-between items-center border-b px-6 py-4 shrink-0 bg-white">
               <div>
                 <h3 className="font-extrabold text-base text-gray-900">
                   {editingItem ? 'Edit Master Product' : 'Add New Master Product'}
@@ -695,13 +695,14 @@ export default function ItemManager({
                   setShowAddModal(false);
                   setEditingItem(null);
                 }}
-                className="text-gray-400 hover:text-gray-600 font-bold text-lg"
+                className="w-8 h-8 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 font-bold text-lg flex items-center justify-center shrink-0"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleAdminFormSubmit} className="space-y-4 text-xs">
+            <form onSubmit={handleAdminFormSubmit} className="flex flex-col flex-1 min-h-0">
+              <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 text-xs">
               
               <div>
                 <label className="font-bold text-gray-700 block mb-1">Product Name <span className="text-red-500">*</span></label>
@@ -897,8 +898,10 @@ export default function ItemManager({
                 </div>
               </div>
 
-              {/* Form Action Buttons */}
-              <div className="pt-2 flex gap-2">
+              </div>
+
+              {/* Sticky Form Action Buttons */}
+              <div className="px-6 py-3.5 border-t bg-gray-50/80 shrink-0 flex gap-2 text-xs">
                 <button
                   type="button"
                   onClick={() => {

@@ -298,6 +298,11 @@ export default function App() {
     loadData();
   };
 
+  const handleUpdateCategory = async (id, catData) => {
+    await apiClient.updateCategory(id, catData);
+    loadData();
+  };
+
   const handleDeleteCategory = async (id) => {
     await apiClient.deleteCategory(id);
     db.deleteCategory(id);
@@ -562,6 +567,7 @@ export default function App() {
                     categories={categories}
                     items={items}
                     onAddCategory={handleAddCategory}
+                    onUpdateCategory={handleUpdateCategory}
                     onDeleteCategory={handleDeleteCategory}
                     currentUser={currentUser}
                   />

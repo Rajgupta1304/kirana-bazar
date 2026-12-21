@@ -179,7 +179,14 @@ const LIGHTWEIGHT_PRODUCT_PIPELINE = [
               }
             ]
           },
-          then: { $concat: ['/api/products/', '$id', '/image'] },
+          then: {
+            $concat: [
+              '/api/products/',
+              '$id',
+              '/image?v=',
+              { $toString: { $ifNull: [{ $toLong: '$updatedAt' }, 1] } }
+            ]
+          },
           else: '$image'
         }
       }
@@ -444,7 +451,10 @@ router.put('/:id', authMiddleware, requireAdmin, async (req, res) => {
       if (categoryId !== undefined) updateData.categoryId = categoryId;
       if (categoryName !== undefined) updateData.categoryName = categoryName;
       if (unit !== undefined) updateData.unit = unit;
-      if (image !== undefined) updateData.image = image;
+      if (image !== undefined && typeof image === 'string' && !image.startsWith('/api/products/')) {
+        updateData.image = image;
+        updateData.updatedAt = new Date();
+      }
       if (description !== undefined) updateData.description = description;
       if (isAnimation !== undefined) updateData.isAnimation = Boolean(isAnimation);
       if (visibleBranches !== undefined) updateData.visibleBranches = visibleBranches;
