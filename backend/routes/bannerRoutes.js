@@ -56,12 +56,63 @@ const seedInitialBanners = async () => {
   }
 };
 
+const LIGHTWEIGHT_BANNER_STAGE = {
+  $addFields: {
+    image: {
+      $cond: {
+        if: {
+          $and: [
+            { $eq: [{ $type: '$image' }, 'string'] },
+            {
+              $or: [
+                { $eq: [{ $substrBytes: ['$image', 0, 5] }, 'data:'] },
+                { $gt: [{ $strLenBytes: '$image' }, 512] }
+              ]
+            }
+          ]
+        },
+        then: {
+          $concat: [
+            '/api/banners/',
+            '$id',
+            '/image?v=',
+            { $toString: { $ifNull: [{ $toLong: '$createdAt' }, 1] } }
+          ]
+        },
+        else: '$image'
+      }
+    }
+  }
+};
+
+// GET /api/banners/:id/image
+router.get('/:id/image', async (req, res) => {
+  try {
+    if (!isMongoConnected) return res.status(404).end();
+    const banner = await Banner.findOne({ id: req.params.id }).select('image').lean();
+    if (!banner || !banner.image) return res.status(404).end();
+    if (banner.image.startsWith('http://') || banner.image.startsWith('https://')) {
+      return res.redirect(302, banner.image);
+    }
+    const match = banner.image.trim().match(/^data:([^;]+);base64,(.+)$/s);
+    if (!match) return res.status(404).end();
+    res.set('Content-Type', match[1]);
+    res.set('Cache-Control', 'public, max-age=86400');
+    return res.send(Buffer.from(match[2], 'base64'));
+  } catch (_) {
+    return res.status(500).end();
+  }
+});
+
 // GET /api/banners (Public: active banners sorted by displayOrder)
 router.get('/', async (req, res) => {
   try {
     if (isMongoConnected) {
-      await seedInitialBanners();
-      const banners = await Banner.find({ active: true }).sort({ displayOrder: 1, createdAt: -1 });
+      const banners = await Banner.aggregate([
+        { $match: { active: true } },
+        { $sort: { displayOrder: 1, createdAt: -1 } },
+        LIGHTWEIGHT_BANNER_STAGE
+      ]);
       return res.json(banners);
     }
     return res.json(memoryBanners.filter(b => b.active));
@@ -71,11 +122,13 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/banners/all (Admin: all banners including inactive)
-router.get('/all', async (req, res) => {
+router.get('/all', authMiddleware, requireAdmin, async (req, res) => {
   try {
     if (isMongoConnected) {
-      await seedInitialBanners();
-      const banners = await Banner.find().sort({ displayOrder: 1, createdAt: -1 });
+      const banners = await Banner.aggregate([
+        { $sort: { displayOrder: 1, createdAt: -1 } },
+        LIGHTWEIGHT_BANNER_STAGE
+      ]);
       return res.json(banners);
     }
     return res.json(memoryBanners);
@@ -126,7 +179,9 @@ router.put('/:id', authMiddleware, requireAdmin, async (req, res) => {
       const updateData = {};
       if (title !== undefined) updateData.title = title;
       if (subtitle !== undefined) updateData.subtitle = subtitle;
-      if (image !== undefined) updateData.image = image;
+      if (image !== undefined && typeof image === 'string' && !image.startsWith('/api/banners/')) {
+        updateData.image = image;
+      }
       if (targetType !== undefined) updateData.targetType = targetType;
       if (targetValue !== undefined) updateData.targetValue = targetValue;
       if (displayOrder !== undefined) updateData.displayOrder = Number(displayOrder);

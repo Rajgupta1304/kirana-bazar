@@ -645,19 +645,36 @@ class _HomeScreenState extends State<HomeScreen> {
               itemCount: banners.length,
               itemBuilder: (context, index) {
                 final b = banners[index];
-                return Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      )
-                    ],
-                  ),
-                  child: ClipRRect(
+                return GestureDetector(
+                  onTap: () {
+                    final targetVal = b.targetValue.trim();
+                    if (targetVal.isEmpty) return;
+                    if (b.targetType.toUpperCase() == 'CATEGORY') {
+                      setState(() {
+                        searchQuery = '';
+                        _searchController.clear();
+                      });
+                      context.read<CartProvider>().setSelectedCategory(targetVal);
+                    } else if (b.targetType.toUpperCase() == 'SEARCH') {
+                      setState(() {
+                        searchQuery = targetVal;
+                        _searchController.text = targetVal;
+                      });
+                    }
+                  },
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        )
+                      ],
+                    ),
+                    child: ClipRRect(
                     borderRadius: BorderRadius.circular(18),
                     child: Stack(
                       fit: StackFit.expand,
@@ -734,6 +751,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ],
+                    ),
                     ),
                   ),
                 );

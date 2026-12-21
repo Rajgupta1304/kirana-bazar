@@ -103,13 +103,14 @@ export default function DashboardOverview({
     );
   };
 
-  // Real-time metrics calculations
+  // Real-time metrics calculations (excluding cancelled/rejected from revenue)
+  const isValidOrder = (o) => !['CANCELLED', 'REJECTED'].includes((o.orderStatus || o.status || '').toUpperCase());
   const todaysOrders = filteredOrders.filter(o => isDateToday(o.createdAt));
   const todaysOrdersCount = todaysOrders.length;
-  const todaysRevenue = todaysOrders.reduce((sum, o) => sum + (Number(o.grandTotal) || Number(o.totalAmount) || 0), 0);
+  const todaysRevenue = todaysOrders.filter(isValidOrder).reduce((sum, o) => sum + (Number(o.grandTotal) || Number(o.totalAmount) || 0), 0);
 
   const currentTotalOrders = filteredOrders.length;
-  const currentSales = filteredOrders.reduce((sum, o) => sum + (Number(o.grandTotal) || Number(o.totalAmount) || 0), 0);
+  const currentSales = filteredOrders.filter(isValidOrder).reduce((sum, o) => sum + (Number(o.grandTotal) || Number(o.totalAmount) || 0), 0);
   const currentActiveOrders = filteredOrders.filter(o => !['DELIVERED', 'CANCELLED', 'REJECTED'].includes(o.status)).length;
   const currentDeliveredOrders = filteredOrders.filter(o => o.status === 'DELIVERED').length;
 
@@ -125,8 +126,8 @@ export default function DashboardOverview({
       o => o.storeId === st.id || o.shopkeeperId === st.id || (st.managerId && o.shopkeeperId === st.managerId)
     );
     const storeTodaysOrders = storeOrders.filter(o => isDateToday(o.createdAt));
-    const storeTodaysRevenue = storeTodaysOrders.reduce((sum, o) => sum + (Number(o.grandTotal) || Number(o.totalAmount) || 0), 0);
-    const storeRevenue = storeOrders.reduce((sum, o) => sum + (Number(o.grandTotal) || Number(o.totalAmount) || 0), 0);
+    const storeTodaysRevenue = storeTodaysOrders.filter(isValidOrder).reduce((sum, o) => sum + (Number(o.grandTotal) || Number(o.totalAmount) || 0), 0);
+    const storeRevenue = storeOrders.filter(isValidOrder).reduce((sum, o) => sum + (Number(o.grandTotal) || Number(o.totalAmount) || 0), 0);
     const storePending = storeOrders.filter(o => !['DELIVERED', 'CANCELLED', 'REJECTED'].includes(o.status)).length;
     const storeDelivered = storeOrders.filter(o => o.status === 'DELIVERED').length;
     const storeLowStock = items.filter(i => (i.storeId === st.id || !i.storeId) && Number(i.stock) <= 10).length;

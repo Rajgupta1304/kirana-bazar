@@ -73,16 +73,28 @@ export default function RiderDashboard({ orders, onUpdateOrderStatus, currentUse
     return () => navigator.geolocation.clearWatch(watchId);
   }, []);
 
-  // Filter orders for this rider
-  const riderOrders = orders.filter(o => 
-    o.driverId === currentUser.id || 
-    o.deliveryPartnerId === currentUser.id || 
-    o.driverPhone === currentUser.phone || 
-    !o.driverId
-  );
-  
-  const activeOrders = riderOrders.filter(o => o.status !== 'DELIVERED' && o.status !== 'CANCELLED');
-  const completedOrders = riderOrders.filter(o => o.status === 'DELIVERED');
+  // Filter orders for this rider (ONLY assigned to this rider OR unassigned READY_FOR_PICKUP)
+  const riderOrders = orders.filter(o => {
+    const st = (o.orderStatus || o.status || '').toUpperCase();
+    const isMine = o.driverId === currentUser.id || o.deliveryPartnerId === currentUser.id;
+    const isOpenPickup = !o.driverId && !o.deliveryPartnerId && st === 'READY_FOR_PICKUP';
+    return isMine || isOpenPickup;
+  });
+
+  const activeOrders = riderOrders.filter(o => !['DELIVERED', 'CANCELLED', 'REJECTED'].includes((o.orderStatus || o.status || '').toUpperCase()));
+  const completedOrders = riderOrders.filter(o => (o.orderStatus || o.status || '').toUpperCase() === 'DELIVERED');
+  const todayIst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const completedToday = completedOrders.filter(o => o.deliveredAt && new Date(o.deliveredAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) === todayIst);
+  const todaysTips = completedToday.reduce((s, o) => s + (Number(o.tip) || 0), 0);
+  const todaysCodCash = completedToday.filter(o => (o.paymentMethod || '').toUpperCase() === 'COD').reduce((s, o) => s + (Number(o.grandTotal) || 0), 0);
+  const [dutyStatus, setDutyStatus] = useState(currentUser?.status || 'Available');
+  const handleToggleDuty = async () => {
+    const next = dutyStatus === 'Available' ? 'Offline' : 'Available';
+    setDutyStatus(next);
+    try {
+      await apiClient.updateUserStatus(currentUser.id, next);
+    } catch (_) {}
+  };
 
   // Helper to extract customer details
   const getCustomerInfo = (order) => ({
@@ -158,22 +170,26 @@ export default function RiderDashboard({ orders, onUpdateOrderStatus, currentUse
     setTimeout(() => setCopiedAddressId(null), 2500);
   };
 
-  // Live GPS sync to backend for customer tracking
+  // Live GPS sync to backend for customer tracking (stable dependency on out-for-delivery IDs)
+  const outOrderIds = activeOrders
+    .filter(o => (o.orderStatus || o.status) === 'OUT_FOR_DELIVERY')
+    .map(o => o.id)
+    .join(',');
+
   useEffect(() => {
-    if (!riderCoords) return;
-    const outOrders = activeOrders.filter(o => o.status === 'OUT_FOR_DELIVERY');
-    if (outOrders.length === 0) return;
+    if (!riderCoords || !outOrderIds) return;
+    const ids = outOrderIds.split(',').filter(Boolean);
 
     const syncLocation = () => {
-      outOrders.forEach(o => {
-        apiClient.updateRiderLocation(o.id, riderCoords.lat, riderCoords.lng, 10).catch(() => {});
+      ids.forEach(id => {
+        apiClient.updateRiderLocation(id, riderCoords.lat, riderCoords.lng, 8).catch(() => {});
       });
     };
 
     syncLocation();
     const interval = setInterval(syncLocation, 10000);
     return () => clearInterval(interval);
-  }, [riderCoords, activeOrders]);
+  }, [riderCoords?.lat, riderCoords?.lng, outOrderIds]);
 
   const handleInitiateDelivery = async (order) => {
     setOtpModalOrder(order);
@@ -201,13 +217,12 @@ export default function RiderDashboard({ orders, onUpdateOrderStatus, currentUse
       const res = await apiClient.verifyDeliveryOtp(otpModalOrder.id, otpInput.trim());
       if (res && res.order) {
         setOtpSuccess(true);
-        setTimeout(async () => {
+        setTimeout(() => {
           const completedOrderId = otpModalOrder.id;
           setOtpModalOrder(null);
           if (activeNavOrder?.id === completedOrderId) {
             setActiveNavOrder(null);
           }
-          await onUpdateOrderStatus(completedOrderId, 'DELIVERED');
         }, 1200);
       } else {
         setOtpError('Invalid OTP code. Please ask customer to check their app.');
@@ -263,19 +278,37 @@ export default function RiderDashboard({ orders, onUpdateOrderStatus, currentUse
             </div>
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+            {/* Online / Offline Duty Toggle */}
+            <button
+              onClick={handleToggleDuty}
+              className={`px-3.5 py-2 rounded-xl text-xs font-black border transition flex items-center gap-1.5 ${
+                dutyStatus === 'Available'
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30'
+                  : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
+              }`}
+              title="Toggle your delivery availability"
+            >
+              <span className={`w-2 h-2 rounded-full ${dutyStatus === 'Available' ? 'bg-emerald-400' : 'bg-slate-500'}`}></span>
+              {dutyStatus === 'Available' ? 'Online' : 'Offline'}
+            </button>
+
             {/* GPS Live Status Indicator */}
             <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700/80 text-xs font-semibold">
               <div className="relative flex items-center justify-center">
-                <span className={`w-2.5 h-2.5 rounded-full ${gpsStatus === 'connected' ? 'bg-emerald-400' : 'bg-amber-400'}`}></span>
+                <span className={`w-2.5 h-2.5 rounded-full ${gpsStatus === 'connected' ? 'bg-emerald-400' : gpsStatus === 'denied' || gpsStatus === 'error' ? 'bg-red-400' : 'bg-amber-400'}`}></span>
                 {gpsStatus === 'connected' && (
                   <span className="absolute w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping opacity-75"></span>
                 )}
               </div>
-              <span className={gpsStatus === 'connected' ? 'text-emerald-300' : 'text-amber-300'}>
-                {gpsStatus === 'connected' 
-                  ? `GPS Live (${riderCoords?.accuracy ? `±${riderCoords.accuracy}m` : 'Accurate'})` 
-                  : 'Acquiring GPS...'}
+              <span className={gpsStatus === 'connected' ? 'text-emerald-300' : gpsStatus === 'denied' || gpsStatus === 'error' ? 'text-red-300' : 'text-amber-300'}>
+                {gpsStatus === 'connected'
+                  ? `GPS Live (${riderCoords?.accuracy ? `±${riderCoords.accuracy}m` : 'Accurate'})`
+                  : gpsStatus === 'denied'
+                    ? 'GPS Denied'
+                    : gpsStatus === 'error'
+                      ? 'GPS Unavailable'
+                      : 'Acquiring GPS...'}
               </span>
             </div>
 
@@ -286,6 +319,22 @@ export default function RiderDashboard({ orders, onUpdateOrderStatus, currentUse
             >
               <LogOut className="w-4 h-4" />
             </button>
+          </div>
+        </div>
+
+        {/* Today's Earnings, Tips & COD Cash-in-Hand Summary */}
+        <div className="mt-4 pt-4 border-t border-slate-800/80 grid grid-cols-3 gap-2.5 text-center">
+          <div className="bg-slate-800/60 rounded-xl p-2.5 border border-slate-700/60">
+            <p className="text-[10px] text-slate-400 font-bold uppercase">Delivered Today</p>
+            <p className="text-lg font-black text-emerald-400">{completedToday.length}</p>
+          </div>
+          <div className="bg-slate-800/60 rounded-xl p-2.5 border border-slate-700/60">
+            <p className="text-[10px] text-slate-400 font-bold uppercase">Today's Tips</p>
+            <p className="text-lg font-black text-amber-400">₹{todaysTips}</p>
+          </div>
+          <div className="bg-slate-800/60 rounded-xl p-2.5 border border-slate-700/60">
+            <p className="text-[10px] text-slate-400 font-bold uppercase">COD Cash Held</p>
+            <p className="text-lg font-black text-sky-400">₹{todaysCodCash}</p>
           </div>
         </div>
 

@@ -13,4 +13,6 @@ const storeInventorySchema = new mongoose.Schema({
   isAvailable: { type: Boolean, default: true }
 }, { timestamps: true });
 
+storeInventorySchema.index({ storeId: 1, productId: 1 }, { unique: true });
+
 export default mongoose.models.StoreInventory || mongoose.model('StoreInventory', storeInventorySchema);

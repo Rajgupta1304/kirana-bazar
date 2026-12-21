@@ -5,8 +5,74 @@ import '../theme.dart';
 import '../api_service.dart';
 import '../widgets/app_image.dart';
 
-class CartScreen extends StatelessWidget {
+class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
+
+  @override
+  State<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends State<CartScreen> {
+  String _paymentMethod = 'COD'; // COD | UPI
+  double _tip = 0.0;
+  String _deliveryInstruction = '';
+  final TextEditingController _couponCtrl = TextEditingController();
+  String _appliedCouponCode = '';
+  double _couponDiscount = 0.0;
+  String? _couponMessage;
+  bool _couponLoading = false;
+  List<Map<String, dynamic>> _availableCoupons = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCoupons();
+  }
+
+  @override
+  void dispose() {
+    _couponCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadCoupons() async {
+    final list = await ApiService.getCoupons();
+    if (mounted) {
+      setState(() => _availableCoupons = list);
+    }
+  }
+
+  Future<void> _applyCoupon(String code, double subtotal) async {
+    if (code.trim().isEmpty) return;
+    setState(() {
+      _couponLoading = true;
+      _couponMessage = null;
+    });
+    final res = await ApiService.validateCoupon(code.trim(), subtotal);
+    if (!mounted) return;
+    setState(() {
+      _couponLoading = false;
+      if (res['valid'] == true) {
+        _appliedCouponCode = (res['code'] ?? code.trim().toUpperCase()).toString();
+        _couponDiscount = double.tryParse((res['discount'] ?? 0).toString()) ?? 0.0;
+        _couponCtrl.text = _appliedCouponCode;
+        _couponMessage = 'Applied $_appliedCouponCode — You save ₹${_couponDiscount.toStringAsFixed(0)}!';
+      } else {
+        _appliedCouponCode = '';
+        _couponDiscount = 0.0;
+        _couponMessage = (res['error'] ?? 'Invalid coupon code').toString();
+      }
+    });
+  }
+
+  void _removeCoupon() {
+    setState(() {
+      _appliedCouponCode = '';
+      _couponDiscount = 0.0;
+      _couponMessage = null;
+      _couponCtrl.clear();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +107,11 @@ class CartScreen extends StatelessWidget {
       );
     }
 
+    final double itemTotal = cart.totalAmount;
+    final double effectiveDiscount = _appliedCouponCode.isNotEmpty ? _couponDiscount.clamp(0, itemTotal) : 0.0;
+    final double deliveryFee = itemTotal >= 500 ? 0.0 : 15.0;
+    final double grandTotal = (itemTotal - effectiveDiscount + deliveryFee + _tip).clamp(0, double.infinity);
+
     return Scaffold(
       backgroundColor: AppTheme.background,
       appBar: AppBar(title: const Text('Checkout')),
@@ -60,12 +131,15 @@ class CartScreen extends StatelessWidget {
                   children: [
                     const Icon(Icons.timer, color: AppTheme.accent),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Delivery in 8 mins', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                          Text('Shipment of 1 item', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                          const Text('Delivery in 8-10 mins', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                          Text(
+                            'Shipment of ${cart.totalItems} item${cart.totalItems == 1 ? '' : 's'}',
+                            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                          ),
                         ],
                       ),
                     ),
@@ -78,6 +152,7 @@ class CartScreen extends StatelessWidget {
             delegate: SliverChildBuilderDelegate(
               (context, index) {
                 final item = cart.items[index];
+                final reachedMax = item.product.stock > 0 && item.quantity >= item.product.stock;
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: Row(
@@ -107,7 +182,7 @@ class CartScreen extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(item.product.unit, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
                             const SizedBox(height: 4),
-                            Text('₹${item.product.price}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                            Text('₹${item.product.price.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
                           ],
                         ),
                       ),
@@ -121,7 +196,12 @@ class CartScreen extends StatelessWidget {
                           children: [
                             IconButton(icon: const Icon(Icons.remove, color: Colors.white, size: 16), constraints: const BoxConstraints(), padding: const EdgeInsets.all(8), onPressed: () => cart.remove(item.product)),
                             Text('${item.quantity}', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
-                            IconButton(icon: const Icon(Icons.add, color: Colors.white, size: 16), constraints: const BoxConstraints(), padding: const EdgeInsets.all(8), onPressed: () => cart.add(item.product)),
+                            IconButton(
+                              icon: Icon(Icons.add, color: reachedMax ? Colors.white54 : Colors.white, size: 16),
+                              constraints: const BoxConstraints(),
+                              padding: const EdgeInsets.all(8),
+                              onPressed: reachedMax ? null : () => cart.add(item.product),
+                            ),
                           ],
                         ),
                       ),
@@ -132,14 +212,215 @@ class CartScreen extends StatelessWidget {
               childCount: cart.items.length,
             ),
           ),
+
+          // Coupons, Tip, Instructions, Payment & Bill Details
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Promo Code Card
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(Icons.local_offer_outlined, size: 18, color: AppTheme.accent),
+                            SizedBox(width: 8),
+                            Text('Apply Coupon / Promo Code', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _couponCtrl,
+                                textCapitalization: TextCapitalization.characters,
+                                decoration: InputDecoration(
+                                  hintText: 'Enter code (e.g. FLAT50)',
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                  filled: true,
+                                  fillColor: Colors.grey.shade50,
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            _appliedCouponCode.isNotEmpty
+                                ? TextButton(
+                                    onPressed: _removeCoupon,
+                                    child: const Text('Remove', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                                  )
+                                : ElevatedButton(
+                                    onPressed: _couponLoading ? null : () => _applyCoupon(_couponCtrl.text, itemTotal),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppTheme.accent,
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    ),
+                                    child: Text(_couponLoading ? '...' : 'Apply', style: const TextStyle(fontWeight: FontWeight.bold)),
+                                  ),
+                          ],
+                        ),
+                        if (_couponMessage != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            _couponMessage!,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: _appliedCouponCode.isNotEmpty ? const Color(0xFF0C831F) : Colors.redAccent,
+                            ),
+                          ),
+                        ],
+                        if (_availableCoupons.isNotEmpty && _appliedCouponCode.isEmpty) ...[
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: _availableCoupons.map((c) {
+                              final code = (c['code'] ?? '').toString();
+                              final title = (c['title'] ?? code).toString();
+                              return ActionChip(
+                                label: Text('$code · $title', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                backgroundColor: const Color(0xFFECFDF5),
+                                side: const BorderSide(color: Color(0xFFA7F3D0)),
+                                onPressed: () => _applyCoupon(code, itemTotal),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Tip & Delivery Instructions
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Tip Your Delivery Partner', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          children: [0.0, 10.0, 20.0, 30.0].map((amt) {
+                            final selected = _tip == amt;
+                            return ChoiceChip(
+                              label: Text(amt == 0 ? 'No Tip' : '₹${amt.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: selected ? Colors.white : Colors.black87)),
+                              selected: selected,
+                              selectedColor: AppTheme.accent,
+                              onSelected: (_) => setState(() => _tip = amt),
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text('Delivery Instructions', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: ['Leave at door', "Don't ring bell", 'Call on arrival'].map((note) {
+                            final selected = _deliveryInstruction == note;
+                            return ChoiceChip(
+                              label: Text(note, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11, color: selected ? Colors.white : Colors.black87)),
+                              selected: selected,
+                              selectedColor: AppTheme.secondary,
+                              onSelected: (_) => setState(() => _deliveryInstruction = selected ? '' : note),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Payment Method Selector
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Payment Method', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: InkWell(
+                                onTap: () => setState(() => _paymentMethod = 'COD'),
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                                  decoration: BoxDecoration(
+                                    color: _paymentMethod == 'COD' ? const Color(0xFFECFDF5) : Colors.grey.shade50,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: _paymentMethod == 'COD' ? AppTheme.accent : Colors.grey.shade300, width: 1.5),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(Icons.payments_outlined, size: 18, color: _paymentMethod == 'COD' ? AppTheme.accent : Colors.grey),
+                                      const SizedBox(width: 6),
+                                      const Text('Cash on Delivery', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: InkWell(
+                                onTap: () => setState(() => _paymentMethod = 'UPI'),
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                                  decoration: BoxDecoration(
+                                    color: _paymentMethod == 'UPI' ? const Color(0xFFECFDF5) : Colors.grey.shade50,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: _paymentMethod == 'UPI' ? AppTheme.accent : Colors.grey.shade300, width: 1.5),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(Icons.qr_code_2_rounded, size: 18, color: _paymentMethod == 'UPI' ? AppTheme.accent : Colors.grey),
+                                      const SizedBox(width: 6),
+                                      const Text('UPI / Online', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Bill Details
                   const Text('Bill Details', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -147,48 +428,37 @@ class CartScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: Colors.grey.shade200),
                     ),
-                    child: Builder(
-                      builder: (context) {
-                        final double deliveryFee = cart.totalAmount >= 500 ? 0.0 : 15.0;
-                        final double grandTotal = cart.totalAmount + deliveryFee;
-                        return Column(
-                          children: [
-                            _BillRow(title: 'Item Total', amount: cart.totalAmount),
-                            _BillRow(
-                              title: 'Delivery Fee',
-                              amount: deliveryFee,
-                              isFree: deliveryFee == 0,
-                            ),
-                            const _BillRow(
-                              title: 'Handling Charge',
-                              amount: 0,
-                              isFree: true,
-                            ),
-                            if (cart.totalAmount < 500)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    'Add ₹${(500 - cart.totalAmount).toStringAsFixed(0)} more for FREE delivery',
-                                    style: const TextStyle(fontSize: 11, color: AppTheme.accent, fontWeight: FontWeight.w600),
-                                  ),
-                                ),
+                    child: Column(
+                      children: [
+                        _BillRow(title: 'Item Total', amount: itemTotal),
+                        if (effectiveDiscount > 0)
+                          _BillRow(title: 'Coupon ($_appliedCouponCode)', amount: -effectiveDiscount, isDiscount: true),
+                        _BillRow(title: 'Delivery Fee', amount: deliveryFee, isFree: deliveryFee == 0),
+                        const _BillRow(title: 'Handling Charge', amount: 0, isFree: true),
+                        if (_tip > 0) _BillRow(title: 'Rider Tip', amount: _tip),
+                        if (itemTotal < 500)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Add ₹${(500 - itemTotal).toStringAsFixed(0)} more for FREE delivery',
+                                style: const TextStyle(fontSize: 11, color: AppTheme.accent, fontWeight: FontWeight.w600),
                               ),
-                            const Divider(height: 24),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text('To Pay', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                                Text('₹${grandTotal.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-                              ],
                             ),
+                          ),
+                        const Divider(height: 24),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('To Pay', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                            Text('₹${grandTotal.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
                           ],
-                        );
-                      },
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 100),
+                  const SizedBox(height: 110),
                 ],
               ),
             ),
@@ -203,10 +473,10 @@ class CartScreen extends StatelessWidget {
         ),
         child: ElevatedButton(
           onPressed: () async {
-            if (cart.currentUser == null) {
+            if (cart.isGuest) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: const Text('Please sign in to place your order'),
+                  content: const Text('Please sign in with your account to place an order'),
                   backgroundColor: AppTheme.secondary,
                   action: SnackBarAction(
                     label: 'Sign In',
@@ -217,8 +487,12 @@ class CartScreen extends StatelessWidget {
               );
               return;
             }
-            
-            showDialog(context: context, barrierDismissible: false, builder: (_) => const Center(child: CircularProgressIndicator(color: AppTheme.accent)));
+
+            showDialog(
+              context: context,
+              barrierDismissible: false,
+              builder: (_) => const Center(child: CircularProgressIndicator(color: AppTheme.accent)),
+            );
 
             final orderItems = cart.items.map((i) => {
               'id': i.product.id,
@@ -228,13 +502,21 @@ class CartScreen extends StatelessWidget {
               'storeId': i.product.storeId.isNotEmpty ? i.product.storeId : 'store_1'
             }).toList();
 
-            final order = await ApiService.placeOrder(orderItems, cart.currentUser!, 0, 'UPI');
+            final order = await ApiService.placeOrder(
+              orderItems,
+              cart.currentUser!,
+              _tip,
+              _paymentMethod,
+              couponCode: _appliedCouponCode,
+              deliveryInstructions: _deliveryInstruction,
+            );
+            if (!mounted) return;
             Navigator.pop(context); // pop loading
 
             if (order != null) {
               cart.clear();
+              _removeCoupon();
               cart.notifyOrderPlaced(order);
-              // Show Scratch Card Coupon Dialog
               showDialog(
                 context: context,
                 builder: (BuildContext ctx) {
@@ -251,34 +533,16 @@ class CartScreen extends StatelessWidget {
                           child: const Icon(Icons.check_circle_rounded, size: 54, color: AppTheme.accent),
                         ),
                         const SizedBox(height: 16),
-                        const Text('Order Placed Successfully!', 
+                        const Text(
+                          'Order Placed Successfully!',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
                         ),
                         const SizedBox(height: 8),
-                        const Text('Your dark store is packing items for 8-min dispatch.', 
+                        Text(
+                          'Order #${order.id} · ₹${order.grandTotal.toStringAsFixed(0)} (${order.paymentMethod})\nYour dark store is packing items for 8-min dispatch.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)
-                        ),
-                        const SizedBox(height: 20),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFFD700), Color(0xFFF59E0B)]
-                            ),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.amber.shade200, width: 2),
-                          ),
-                          child: const Column(
-                            children: [
-                              Text('🎉 SCRATCH & WIN 🎉', style: TextStyle(fontWeight: FontWeight.w900, color: Colors.black87)),
-                              SizedBox(height: 6),
-                              Text('FLAT50', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 2)),
-                              Text('Save ₹50 on your next order', style: TextStyle(fontSize: 11, color: Colors.black87, fontWeight: FontWeight.bold)),
-                            ],
-                          ),
+                          style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
                         ),
                         const SizedBox(height: 20),
                         Row(
@@ -298,7 +562,7 @@ class CartScreen extends StatelessWidget {
                               child: ElevatedButton(
                                 onPressed: () {
                                   Navigator.pop(ctx);
-                                  cart.goToOrders(); // Jump to Orders tab!
+                                  cart.goToOrders();
                                 },
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppTheme.secondary,
@@ -313,10 +577,10 @@ class CartScreen extends StatelessWidget {
                       ],
                     ),
                   );
-                }
+                },
               );
             } else {
-              final errMsg = ApiService.lastOrderError ?? 'Failed to place order. Check store inventory stock.';
+              final errMsg = ApiService.lastOrderError ?? 'Failed to place order. Please check stock & address.';
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errMsg), backgroundColor: Colors.red));
             }
           },
@@ -327,8 +591,8 @@ class CartScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('₹${(cart.totalAmount + (cart.totalAmount >= 500 ? 0.0 : 15.0)).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                  const Text('TOTAL', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                  Text('₹${grandTotal.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  Text(_paymentMethod == 'COD' ? 'PAY ON DELIVERY' : 'PAY VIA UPI', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
                 ],
               ),
               const Row(
@@ -337,7 +601,7 @@ class CartScreen extends StatelessWidget {
                   SizedBox(width: 8),
                   Icon(Icons.arrow_forward_ios, size: 16),
                 ],
-              )
+              ),
             ],
           ),
         ),
@@ -350,7 +614,8 @@ class _BillRow extends StatelessWidget {
   final String title;
   final double amount;
   final bool isFree;
-  const _BillRow({required this.title, required this.amount, this.isFree = false});
+  final bool isDiscount;
+  const _BillRow({required this.title, required this.amount, this.isFree = false, this.isDiscount = false});
 
   @override
   Widget build(BuildContext context) {
@@ -359,10 +624,12 @@ class _BillRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title, style: const TextStyle(color: AppTheme.textSecondary, fontWeight: FontWeight.w500)),
+          Text(title, style: TextStyle(color: isDiscount ? const Color(0xFF0C831F) : AppTheme.textSecondary, fontWeight: FontWeight.w600)),
           isFree
               ? const Text('FREE', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF0C831F)))
-              : Text('₹${amount.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+              : isDiscount
+                  ? Text('-₹${amount.abs().toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF0C831F)))
+                  : Text('₹${amount.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold)),
         ],
       ),
     );

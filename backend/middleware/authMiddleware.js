@@ -5,9 +5,22 @@ const JWT_SECRET = process.env.JWT_SECRET || 'kirana_bazar_secret_key_123';
 export const generateToken = (user) => {
   return jwt.sign({
     id: user.id || user._id,
+    name: user.name || '',
+    phone: user.phone || '',
     role: user.role,
     storeId: user.storeId || null
   }, JWT_SECRET, { expiresIn: '7d' });
+};
+
+export const optionalAuthMiddleware = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.split(' ')[1];
+    try {
+      req.user = jwt.verify(token, JWT_SECRET);
+    } catch (_) {}
+  }
+  next();
 };
 
 export const authMiddleware = async (req, res, next) => {

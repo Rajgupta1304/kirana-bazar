@@ -18,6 +18,7 @@ import RiderDashboard from './components/rider/RiderDashboard';
 import UserManager from './components/admin/UserManager';
 import PriceRequestManager from './components/admin/PriceRequestManager';
 import BannerManager from './components/admin/BannerManager';
+import CouponManager from './components/admin/CouponManager';
 
 import { Smartphone, Monitor, ArrowRight } from 'lucide-react';
 
@@ -38,7 +39,8 @@ export default function App() {
   const [isAdminAuthOpen, setIsAdminAuthOpen] = useState(false);
 
   // Admin Tab State: persisted across page refreshes via URL hash & localStorage
-  const VALID_TABS = ['dashboard', 'customers', 'store-managers', 'stores', 'items', 'categories', 'drivers', 'orders', 'price-requests', 'banners', 'rider'];
+  const VALID_TABS = ['dashboard', 'customers', 'store-managers', 'stores', 'items', 'categories', 'drivers', 'orders', 'price-requests', 'banners', 'coupons', 'rider'];
+  const [liveToast, setLiveToast] = useState(null);
   const [adminTab, setAdminTab] = useState(() => {
     const hashTab = window.location.hash.replace(/^#/, '');
     if (VALID_TABS.includes(hashTab)) return hashTab;
@@ -135,27 +137,82 @@ export default function App() {
     }
   };
 
+  // Role-guard active tab so Shopkeepers/Riders never land on blank Admin tabs after refresh
+  useEffect(() => {
+    if (!currentUser) return;
+    if (currentUser.role === 'Delivery Partner' && adminTab !== 'rider') {
+      setAdminTab('rider');
+    } else if (['Shopkeeper', 'Store Manager'].includes(currentUser.role)) {
+      const allowed = ['dashboard', 'items', 'orders', 'price-requests'];
+      if (!allowed.includes(adminTab)) setAdminTab('items');
+    }
+  }, [currentUser, adminTab]);
+
+  // Real-time Server-Sent Events (SSE) for instant new-order alerts & live status sync
+  useEffect(() => {
+    if (!currentUser || !['Admin', 'Super Admin', 'Shopkeeper', 'Store Manager', 'Delivery Partner'].includes(currentUser.role)) {
+      return;
+    }
+
+    const playOrderChime = () => {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.4);
+      } catch (_) {}
+    };
+
+    const es = new EventSource('/api/events');
+    es.addEventListener('order:created', (e) => {
+      try {
+        const data = JSON.parse(e.data);
+        playOrderChime();
+        setLiveToast({
+          title: `New Order ${data.orderId}`,
+          message: `${data.customerName || 'Customer'} placed an order for ₹${data.grandTotal}`
+        });
+        setTimeout(() => setLiveToast(null), 6000);
+      } catch (_) {}
+      loadData(currentUser);
+    });
+    es.addEventListener('order:updated', () => {
+      loadData(currentUser);
+    });
+    return () => es.close();
+  }, [currentUser?.id, currentUser?.role]);
+
   useEffect(() => {
     const user = db.getCurrentUser();
     if (user) {
       setCurrentUser(user);
+      loadData(user);
     }
-    loadData(user);
 
-    // Auto-refresh when tab is focused
+    // Auto-refresh when tab is focused (only when logged in)
     const handleWindowFocus = () => {
       const activeUser = db.getCurrentUser();
-      loadData(activeUser);
+      if (activeUser) loadData(activeUser);
     };
     window.addEventListener('focus', handleWindowFocus);
 
-    // Periodic background sync every 12 seconds
+    // Periodic fallback sync every 25 seconds (SSE handles instant order updates)
     const syncInterval = setInterval(() => {
       const activeUser = db.getCurrentUser();
       if (activeUser) {
         loadData(activeUser);
       }
-    }, 12000);
+    }, 25000);
 
     return () => {
       window.removeEventListener('focus', handleWindowFocus);
@@ -474,9 +531,24 @@ export default function App() {
             )}
 
             <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto bg-slate-50/60">
+              {liveToast && (
+                <div className="fixed bottom-5 right-5 z-[120] bg-emerald-700 text-white px-4 py-3 rounded-2xl shadow-2xl border border-emerald-500 flex items-center gap-3 animate-bounce">
+                  <div className="text-xl">🔔</div>
+                  <div>
+                    <p className="font-black text-xs">{liveToast.title}</p>
+                    <p className="text-[11px] text-emerald-100">{liveToast.message}</p>
+                  </div>
+                  <button
+                    onClick={() => { setLiveToast(null); setAdminTab('orders'); }}
+                    className="ml-2 px-2.5 py-1 bg-white text-emerald-800 rounded-lg text-[11px] font-black"
+                  >
+                    View
+                  </button>
+                </div>
+              )}
               <div className="max-w-7xl mx-auto w-full">
-                {/* Dashboard Overview - Accessible by both Admin & Shopkeeper */}
-                {adminTab === 'dashboard' && (
+                {/* Dashboard Overview - Accessible by Admin & Shopkeeper (never Delivery Partner) */}
+                {adminTab === 'dashboard' && currentUser.role !== 'Delivery Partner' && (
                   <DashboardOverview
                     analytics={analytics}
                     orders={orders}
@@ -487,9 +559,9 @@ export default function App() {
                     onNavigate={(tab) => {
                       const role = currentUser.role;
                       if (role === 'Admin' || role === 'Super Admin') {
-                        if (['dashboard', 'customers', 'store-managers', 'stores', 'items', 'categories', 'drivers', 'orders', 'price-requests', 'banners'].includes(tab)) setAdminTab(tab);
+                        if (['dashboard', 'customers', 'store-managers', 'stores', 'items', 'categories', 'drivers', 'orders', 'price-requests', 'banners', 'coupons'].includes(tab)) setAdminTab(tab);
                       } else if (role === 'Shopkeeper' || role === 'Store Manager') {
-                        if (['dashboard', 'items', 'categories', 'orders', 'drivers', 'price-requests'].includes(tab)) setAdminTab(tab);
+                        if (['dashboard', 'items', 'orders', 'price-requests'].includes(tab)) setAdminTab(tab);
                       }
                     }}
                   />
@@ -500,14 +572,20 @@ export default function App() {
                   <BannerManager categories={categories} />
                 )}
 
+                {/* Admin Exclusive View: Coupons & Promos */}
+                {adminTab === 'coupons' && (currentUser.role === 'Admin' || currentUser.role === 'Super Admin') && (
+                  <CouponManager />
+                )}
+
                 {/* Admin Exclusive View: Store Management */}
                 {adminTab === 'stores' && (currentUser.role === 'Admin' || currentUser.role === 'Super Admin') && (
-                  <StoreManager />
+                  <StoreManager onRefresh={() => loadData(currentUser)} />
                 )}
 
                 {/* Admin Exclusive View: Store Managers */}
                 {adminTab === 'store-managers' && (currentUser.role === 'Admin' || currentUser.role === 'Super Admin') && (
                   <UserManager
+                    key="store-managers"
                     type="store-managers"
                     users={users}
                     orders={orders}
@@ -521,6 +599,7 @@ export default function App() {
                 {/* Admin Exclusive View: Customers */}
                 {adminTab === 'customers' && (currentUser.role === 'Admin' || currentUser.role === 'Super Admin') && (
                   <UserManager
+                    key="customers"
                     type="customers"
                     users={users}
                     orders={orders}

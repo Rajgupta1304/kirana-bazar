@@ -5,7 +5,7 @@ import Store from '../models/Store.js';
 import Product from '../models/Product.js';
 import StoreStaff from '../models/StoreStaff.js';
 import { isMongoConnected } from '../db/connect.js';
-import { authMiddleware } from '../middleware/authMiddleware.js';
+import { authMiddleware, requireShopkeeper } from '../middleware/authMiddleware.js';
 import { createNotification } from './notificationRoutes.js';
 
 const router = express.Router();
@@ -13,7 +13,7 @@ const router = express.Router();
 let memoryRequests = [];
 
 // GET /api/price-requests
-router.get('/', authMiddleware, async (req, res) => {
+router.get('/', authMiddleware, requireShopkeeper, async (req, res) => {
   try {
     const { storeId, status } = req.query;
     const isShopkeeper = req.user.role === 'Shopkeeper' || req.user.role === 'Store Manager';
@@ -52,7 +52,7 @@ router.get('/', authMiddleware, async (req, res) => {
 
 // POST /api/price-requests
 // Shopkeeper submits a price change request
-router.post('/', authMiddleware, async (req, res) => {
+router.post('/', authMiddleware, requireShopkeeper, async (req, res) => {
   try {
     const { productId, requestedPrice, reason, storeId: bodyStoreId } = req.body;
     

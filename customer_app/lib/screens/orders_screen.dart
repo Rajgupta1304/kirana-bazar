@@ -51,7 +51,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       orders.insert(0, recentlyPlaced);
     }
 
-    if (userChanged || (currentTab == 2 && (tabBecameOrders || versionChanged))) {
+    if (userChanged || (currentTab == 3 && (tabBecameOrders || versionChanged))) {
       Future.microtask(() {
         if (mounted) {
           loadOrders(silent: orders.isNotEmpty);
@@ -668,7 +668,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     ),
                   ),
 
-                  if (['PLACED', 'CONFIRMED'].contains(order.status)) ...[
+                  if (['PENDING', 'PLACED', 'CONFIRMED'].contains(order.status.toUpperCase())) ...[
                     const SizedBox(height: 12),
                     Align(
                       alignment: Alignment.centerRight,
@@ -695,6 +695,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             final ok = await ApiService.updateOrderStatus(order.id, 'CANCELLED');
                             if (ok) {
                               loadOrders();
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Order cancelled successfully'), backgroundColor: Colors.orange),
+                                );
+                              }
+                            } else if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Could not cancel order. Packing may have started.'), backgroundColor: Colors.redAccent),
+                              );
                             }
                           }
                         },
@@ -703,6 +712,49 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           'Cancel Order',
                           style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 12),
                         ),
+                      ),
+                    ),
+                  ],
+                  if (['DELIVERED', 'CANCELLED'].contains(order.status.toUpperCase()) && order.items.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final cart = context.read<CartProvider>();
+                          final storeProds = await ApiService.getProducts(storeId: cart.selectedStoreId);
+                          int addedCount = 0;
+                          for (final item in order.items) {
+                            if (item is Map) {
+                              final pId = (item['productId'] ?? item['id'] ?? '').toString();
+                              final qty = int.tryParse((item['quantity'] ?? 1).toString()) ?? 1;
+                              final match = storeProds.where((p) => p.id == pId && !p.isOutOfStock).toList();
+                              if (match.isNotEmpty) {
+                                for (int i = 0; i < qty; i++) {
+                                  cart.add(match.first);
+                                }
+                                addedCount++;
+                              }
+                            }
+                          }
+                          if (!mounted) return;
+                          if (addedCount > 0) {
+                            cart.goToCart();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Added $addedCount item(s) to cart!'), backgroundColor: AppTheme.accent),
+                            );
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Items from this order are currently out of stock.'), backgroundColor: Colors.orange),
+                            );
+                          }
+                        },
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFF0C831F)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        icon: const Icon(Icons.replay_rounded, size: 16, color: Color(0xFF0C831F)),
+                        label: const Text('Reorder in 1 Tap', style: TextStyle(color: Color(0xFF0C831F), fontWeight: FontWeight.w800, fontSize: 12)),
                       ),
                     ),
                   ],

@@ -34,43 +34,37 @@ class ApiService {
   static const List<Product> defaultProducts = [];
 
   static Future<http.Response?> _getWithFallback(String path) async {
-    final hosts = [
-      baseUrl,
-      'http://127.0.0.1:5000/api',
-    ];
-    for (final host in hosts) {
-      try {
-        final res = await http
-            .get(Uri.parse('$host$path'), headers: _headers)
-            .timeout(const Duration(seconds: 15));
-        return res;
-      } catch (_) {
-        continue;
-      }
+    try {
+      return await http
+          .get(Uri.parse('$baseUrl$path'), headers: _headers)
+          .timeout(const Duration(seconds: 15));
+    } catch (_) {
+      return null;
     }
-    return null;
   }
 
-  static List<Product>? _cachedProducts;
+  static final Map<String, List<Product>> _cachedProductsByStore = {};
   static List<Category>? _cachedCategories;
   static List<BannerItem>? _cachedBanners;
 
-  static List<Product> get cachedProducts => _cachedProducts ?? const <Product>[];
+  static List<Product> get cachedProducts => _cachedProductsByStore.values.isNotEmpty ? _cachedProductsByStore.values.first : const <Product>[];
+  static List<Product> cachedProductsFor(String storeId) => _cachedProductsByStore[storeId] ?? const <Product>[];
   static List<Category> get cachedCategories => _cachedCategories ?? const <Category>[];
   static List<BannerItem>? get cachedBanners => _cachedBanners;
 
   static Future<List<Product>> getProducts({String? storeId, bool forceRefresh = false}) async {
-    if (!forceRefresh && _cachedProducts != null) {
-      // Background revalidation
+    final key = storeId ?? 'all';
+    if (!forceRefresh && _cachedProductsByStore.containsKey(key)) {
       _fetchProductsFromNetwork(storeId: storeId).then((fresh) {
-        _cachedProducts = fresh;
+        if (fresh.isNotEmpty) _cachedProductsByStore[key] = fresh;
       }).catchError((_) {});
-      return _cachedProducts!;
+      return _cachedProductsByStore[key]!;
     }
     return await _fetchProductsFromNetwork(storeId: storeId);
   }
 
   static Future<List<Product>> _fetchProductsFromNetwork({String? storeId}) async {
+    final key = storeId ?? 'all';
     try {
       final path = storeId != null ? '/products?storeId=$storeId' : '/products';
       final response = await _getWithFallback(path);
@@ -89,14 +83,14 @@ class ApiService {
               print('Skipping malformed product item: $err');
             }
           }
-          _cachedProducts = list;
+          _cachedProductsByStore[key] = list;
           return list;
         }
       }
     } catch (e) {
       print('Error fetching products: $e');
     }
-    return _cachedProducts ?? const <Product>[];
+    return _cachedProductsByStore[key] ?? const <Product>[];
   }
 
   static Future<List<Category>> getCategories({bool forceRefresh = false}) async {
@@ -212,7 +206,40 @@ class ApiService {
 
   static String? lastOrderError;
 
-  static Future<Order?> placeOrder(List<Map<String, dynamic>> cartItems, User user, double tip, String paymentMethod) async {
+  static Future<List<Map<String, dynamic>>> getCoupons() async {
+    try {
+      final res = await http.get(Uri.parse('$baseUrl/coupons'), headers: _headers).timeout(const Duration(seconds: 10));
+      if (res.statusCode == 200) {
+        final data = json.decode(res.body);
+        if (data is List) {
+          return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        }
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  static Future<Map<String, dynamic>> validateCoupon(String code, double subtotal) async {
+    try {
+      final res = await http.post(
+        Uri.parse('$baseUrl/coupons/validate'),
+        headers: _headers,
+        body: json.encode({'code': code.trim().toUpperCase(), 'subtotal': subtotal}),
+      ).timeout(const Duration(seconds: 10));
+      final data = json.decode(res.body);
+      if (data is Map) return Map<String, dynamic>.from(data);
+    } catch (_) {}
+    return {'valid': false, 'error': 'Unable to verify coupon right now.'};
+  }
+
+  static Future<Order?> placeOrder(
+    List<Map<String, dynamic>> cartItems,
+    User user,
+    double tip,
+    String paymentMethod, {
+    String couponCode = '',
+    String deliveryInstructions = '',
+  }) async {
     lastOrderError = null;
     try {
       final response = await http.post(
@@ -222,6 +249,10 @@ class ApiService {
           'userId': user.id,
           'storeId': cartItems.isNotEmpty ? cartItems.first['storeId'] : 'store_1',
           'items': cartItems,
+          'tip': tip,
+          'paymentMethod': paymentMethod,
+          'couponCode': couponCode,
+          'deliveryInstructions': deliveryInstructions,
           'customerDetails': {
             'name': user.name,
             'phone': user.phone,

@@ -380,7 +380,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with SingleTi
   }
 
   Widget _buildDeliveryOtpCard() {
-    final otp = currentOrder.deliveryOtp.isNotEmpty ? currentOrder.deliveryOtp : '4821';
+    final otp = currentOrder.deliveryOtp.isNotEmpty ? currentOrder.deliveryOtp : '----';
     final digits = otp.split('');
 
     return Container(
@@ -924,6 +924,22 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with SingleTi
             );
           }),
           const Divider(height: 22, color: Color(0xFFF1F5F9)),
+          if (currentOrder.discountAmount > 0) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Coupon (${currentOrder.couponCode})',
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF0C831F), fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  '-₹${currentOrder.discountAmount.toStringAsFixed(0)}',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0C831F)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+          ],
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -937,6 +953,32 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with SingleTi
                       'FREE',
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0C831F)),
                     ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Handling Charge', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              Text('FREE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0C831F))),
+            ],
+          ),
+          if (currentOrder.tip > 0) ...[
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Rider Tip', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                Text('₹${currentOrder.tip.toStringAsFixed(0)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+              ],
+            ),
+          ],
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Payment Method', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              Text(currentOrder.paymentMethod, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
             ],
           ),
           const SizedBox(height: 6),

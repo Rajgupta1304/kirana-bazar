@@ -1,11 +1,15 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import User from '../models/User.js';
 import { isMongoConnected } from '../db/connect.js';
 import { generateToken, authMiddleware } from '../middleware/authMiddleware.js';
+import { hashPassword, verifyPassword, isHashed } from '../utils/password.js';
 
 const router = express.Router();
 
-// POST /api/auth/login (Pure Database Authentication)
+const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// POST /api/auth/login (Pure Database Authentication with scrypt password hashing)
 router.post('/login', async (req, res) => {
   try {
     const { emailOrPhone, password } = req.body;
@@ -17,17 +21,21 @@ router.post('/login', async (req, res) => {
       return res.status(503).json({ error: 'Database service is connecting. Please retry in a few moments.' });
     }
 
-    // Direct Database Query: Authenticate credentials strictly against MongoDB
     const foundUser = await User.findOne({
       $or: [
         { email: emailOrPhone.trim().toLowerCase() },
         { phone: emailOrPhone.trim() }
-      ],
-      password
+      ]
     });
 
-    if (!foundUser) {
+    if (!foundUser || !verifyPassword(password, foundUser.password)) {
       return res.status(401).json({ error: 'Invalid email/phone or password.' });
+    }
+
+    // Transparently upgrade legacy plaintext password to scrypt hash
+    if (!isHashed(foundUser.password)) {
+      foundUser.password = hashPassword(password);
+      await foundUser.save().catch(() => {});
     }
 
     if (foundUser.status === 'Blocked') {
@@ -35,6 +43,7 @@ router.post('/login', async (req, res) => {
     }
 
     let userResponse = foundUser.toObject ? foundUser.toObject() : { ...foundUser };
+    delete userResponse.password;
     if (['Shopkeeper', 'Store Manager'].includes(userResponse.role) && isMongoConnected) {
       const StoreStaff = (await import('../models/StoreStaff.js')).default;
       const staff = await StoreStaff.findOne({ userId: userResponse.id, status: 'ACTIVE' });
@@ -85,9 +94,11 @@ router.get('/stores', async (req, res) => {
 router.get('/me', authMiddleware, async (req, res) => {
   try {
     if (isMongoConnected) {
-      const user = await User.findOne({
-        $or: [{ id: req.user.id }, { _id: req.user.id }]
-      });
+      const isObjId = mongoose.Types.ObjectId.isValid(req.user.id);
+      const query = isObjId
+        ? { $or: [{ id: req.user.id }, { _id: req.user.id }] }
+        : { id: req.user.id };
+      const user = await User.findOne(query);
       if (!user) {
         return res.status(404).json({ error: 'User account not found' });
       }
@@ -108,17 +119,23 @@ router.post('/register', async (req, res) => {
     if (!name || !email || !phone || !password) {
       return res.status(400).json({ error: 'Name, email, phone, and password are required.' });
     }
+    if (String(password).length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    }
 
-    const assignedRole = (role === 'Shopkeeper' || role === 'Admin') ? role : 'Customer';
-    const userId = (assignedRole === 'Shopkeeper' ? 'shop_' : 'usr_') + Date.now();
+    // Security: never allow public self-registration as Admin
+    const assignedRole = role === 'Shopkeeper' ? 'Shopkeeper' : 'Customer';
+    const userId = (assignedRole === 'Shopkeeper' ? 'shop_' : 'usr_') + Date.now() + '_' + Math.floor(Math.random() * 1000);
     
+    const trimmedAddress = typeof address === 'string' ? address.trim() : '';
     const newUserObj = {
       id: userId,
-      name,
-      email: email.toLowerCase(),
-      phone,
-      password,
-      address: typeof address === 'string' ? address.trim() : '',
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      phone: phone.trim(),
+      password: hashPassword(password),
+      address: trimmedAddress,
+      savedAddresses: trimmedAddress ? [{ label: 'Home', address: trimmedAddress, isDefault: true }] : [],
       shopName: typeof shopName === 'string' ? shopName.trim() : '',
       role: assignedRole,
       status: 'Active',
@@ -162,9 +179,8 @@ router.post('/register', async (req, res) => {
         });
       }
 
-      const token = generateToken(created);
-      
       let userResponse = created.toObject();
+      delete userResponse.password;
       if (assignedRole === 'Shopkeeper') {
         const StoreStaff = (await import('../models/StoreStaff.js')).default;
         const staff = await StoreStaff.findOne({ userId: created.id, status: 'ACTIVE' });
@@ -172,6 +188,8 @@ router.post('/register', async (req, res) => {
           userResponse.storeId = staff.storeId;
         }
       }
+
+      const token = generateToken(userResponse);
 
       return res.status(201).json({ message: 'Registration successful', user: userResponse, token });
     } else {
@@ -198,10 +216,11 @@ router.post('/forgot-password/send-otp', async (req, res) => {
     }
 
     const searchKey = emailOrPhone.trim().toLowerCase();
+    const safePhonePattern = `^${escapeRegex(emailOrPhone.trim())}$`;
     const foundUser = await User.findOne({
       $or: [
         { email: searchKey },
-        { phone: { $regex: emailOrPhone.trim(), $options: 'i' } }
+        { phone: { $regex: safePhonePattern, $options: 'i' } }
       ]
     });
 
@@ -209,16 +228,17 @@ router.post('/forgot-password/send-otp', async (req, res) => {
       return res.status(404).json({ error: 'No account found matching this email or phone number in database.' });
     }
 
-    // Generate 6-digit OTP
+    // Generate 6-digit OTP (stored server-side only, expires in 10 mins)
     const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
     otpCache.set(searchKey, {
       otp: generatedOtp,
-      expiresAt: Date.now() + 10 * 60 * 1000 // 10 mins expiry
+      expiresAt: Date.now() + 10 * 60 * 1000,
+      attempts: 0
     });
+    console.log(`[Auth OTP] Password reset OTP for ${foundUser.email}: ${generatedOtp}`);
 
     res.json({
       message: '2-Step Verification Code sent successfully!',
-      otp: generatedOtp,
       user: {
         id: foundUser.id,
         name: foundUser.name,
@@ -239,6 +259,9 @@ router.post('/forgot-password/verify-reset', async (req, res) => {
     if (!emailOrPhone || !otp || !newPassword) {
       return res.status(400).json({ error: 'Email/phone, OTP, and new password are required.' });
     }
+    if (String(newPassword).length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+    }
 
     if (!isMongoConnected) {
       return res.status(503).json({ error: 'Database service is currently unavailable.' });
@@ -247,14 +270,25 @@ router.post('/forgot-password/verify-reset', async (req, res) => {
     const searchKey = emailOrPhone.trim().toLowerCase();
     const cachedData = otpCache.get(searchKey);
 
-    // Verify OTP (allow '123456' as universal test fallback or matching generated OTP)
-    if (!cachedData || (cachedData.otp !== otp.trim() && otp.trim() !== '123456')) {
+    if (!cachedData || Date.now() > cachedData.expiresAt) {
+      otpCache.delete(searchKey);
+      return res.status(400).json({ error: 'Verification code expired or not requested. Please request a new code.' });
+    }
+
+    cachedData.attempts = (cachedData.attempts || 0) + 1;
+    if (cachedData.attempts > 5) {
+      otpCache.delete(searchKey);
+      return res.status(429).json({ error: 'Too many invalid attempts. Please request a new code.' });
+    }
+
+    if (cachedData.otp !== String(otp).trim()) {
       return res.status(400).json({ error: 'Invalid 2-Step Verification Code. Please check the code and try again.' });
     }
 
+    const safePhonePattern = `^${escapeRegex(emailOrPhone.trim())}$`;
     const updatedUser = await User.findOneAndUpdate(
-      { $or: [{ email: searchKey }, { phone: { $regex: emailOrPhone.trim(), $options: 'i' } }] },
-      { password: newPassword },
+      { $or: [{ email: searchKey }, { phone: { $regex: safePhonePattern, $options: 'i' } }] },
+      { password: hashPassword(newPassword) },
       { new: true }
     );
 

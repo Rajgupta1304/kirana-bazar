@@ -6,6 +6,8 @@ import Order from '../models/Order.js';
 import Driver from '../models/Driver.js';
 import Store from '../models/Store.js';
 import StoreStaff from '../models/StoreStaff.js';
+import Coupon from '../models/Coupon.js';
+import { hashPassword } from '../utils/password.js';
 
 const MONGODB_URI = process.env.MONGODB_URI || process.env.MONGO_URL || process.env.MONGO_PRIVATE_URL || 'mongodb://127.0.0.1:27017/kiranabazar';
 
@@ -251,12 +253,12 @@ export async function connectDB() {
 async function seedInitialData() {
   if (!isMongoConnected) return;
 
-  // 1. Seed or Upsert Essential Users
+  // 1. Seed or Upsert Essential Users (with hashed passwords)
   for (const user of SEED_USERS) {
     try {
       const exists = await User.findOne({ email: user.email.toLowerCase() });
       if (!exists) {
-        await User.create(user);
+        await User.create({ ...user, password: hashPassword(user.password) });
         console.log(`👤 Seeded user: ${user.name} (${user.role})`);
       }
     } catch (e) {
@@ -336,7 +338,38 @@ async function seedInitialData() {
     console.warn('Driver seed warning:', e.message);
   }
 
-  // 7. Orders: keep clean on startup (no demo order auto-seeding)
+  // 7. Seed Default Promo Coupons (FLAT50, WELCOME10)
+  try {
+    const couponCount = await Coupon.countDocuments();
+    if (couponCount === 0) {
+      await Coupon.insertMany([
+        {
+          id: 'cpn_flat50',
+          code: 'FLAT50',
+          title: 'Flat ₹50 OFF',
+          description: 'Save ₹50 on orders of ₹199 or more',
+          discountType: 'FLAT',
+          discountValue: 50,
+          minOrderAmount: 199,
+          isActive: true
+        },
+        {
+          id: 'cpn_welcome10',
+          code: 'WELCOME10',
+          title: '10% OFF up to ₹100',
+          description: 'Get 10% instant discount on orders ₹149+',
+          discountType: 'PERCENT',
+          discountValue: 10,
+          maxDiscount: 100,
+          minOrderAmount: 149,
+          isActive: true
+        }
+      ]);
+      console.log('🎟️ Seeded default coupons: FLAT50, WELCOME10');
+    }
+  } catch (e) {
+    console.warn('Coupon seed warning:', e.message);
+  }
 }
 
 export async function syncApprovedPriceRequests() {

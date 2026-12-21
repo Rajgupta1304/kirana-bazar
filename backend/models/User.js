@@ -10,11 +10,23 @@ const userSchema = new mongoose.Schema({
   status: { type: String, enum: ['Active', 'Blocked', 'Available', 'On Delivery', 'Offline'], default: 'Active' },
   shopName: { type: String, default: '' },
   address: { type: String, default: '' },
+  savedAddresses: [{
+    label: { type: String, default: 'Home' },
+    address: { type: String, required: true },
+    isDefault: { type: Boolean, default: false }
+  }],
   profileImage: { type: String, default: '' },
   vehicle: { type: String, default: 'EV Scooter' },
   rating: { type: Number, default: 4.9 },
   totalDeliveries: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now }
+});
+
+userSchema.set('toJSON', {
+  transform: (_, ret) => {
+    delete ret.password;
+    return ret;
+  }
 });
 
 export default mongoose.models.User || mongoose.model('User', userSchema);

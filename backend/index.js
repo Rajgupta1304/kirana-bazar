@@ -4,7 +4,9 @@ import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import { connectDB } from './db/connect.js';
+import { connectDB, isMongoConnected } from './db/connect.js';
+import { registerSseClient } from './utils/realtime.js';
+import { optionalAuthMiddleware } from './middleware/authMiddleware.js';
 
 import authRoutes from './routes/authRoutes.js';
 import productRoutes from './routes/productRoutes.js';
@@ -17,6 +19,7 @@ import notificationRoutes from './routes/notificationRoutes.js';
 import storeRoutes from './routes/storeRoutes.js';
 import priceRequestRoutes from './routes/priceRequestRoutes.js';
 import bannerRoutes from './routes/bannerRoutes.js';
+import couponRoutes from './routes/couponRoutes.js';
 
 dotenv.config();
 
@@ -44,12 +47,16 @@ app.use('/api', (req, res, next) => {
 
 // Healthcheck Route
 app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'online',
+  res.status(isMongoConnected ? 200 : 503).json({
+    status: isMongoConnected ? 'online' : 'degraded',
+    database: isMongoConnected ? 'connected' : 'disconnected',
     app: 'Kirana Bazar Express REST API (MongoDB)',
     timestamp: new Date().toISOString()
   });
 });
+
+// Real-time Server-Sent Events (SSE) stream for live order & rider updates
+app.get('/api/events', optionalAuthMiddleware, registerSseClient);
 
 // API Routes
 app.use('/api/auth', authRoutes);
@@ -63,6 +70,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/stores', storeRoutes);
 app.use('/api/price-requests', priceRequestRoutes);
 app.use('/api/banners', bannerRoutes);
+app.use('/api/coupons', couponRoutes);
 
 // Customer Mobile App (Flutter Web PWA)
 const customerAppPath = path.join(__dirname, '../customer_app/build/web');

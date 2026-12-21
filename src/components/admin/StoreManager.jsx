@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Store, MapPin, CheckCircle, XCircle, Plus, Users } from 'lucide-react';
+import { apiClient } from '../../api/client';
 
-const API_URL = '/api';
-
-export default function StoreManager() {
+export default function StoreManager({ onRefresh }) {
   const [stores, setStores] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({ name: '', address: '', active: true });
@@ -12,9 +11,8 @@ export default function StoreManager() {
 
   const fetchStores = async () => {
     try {
-      const res = await fetch(`${API_URL}/stores`);
-      const data = await res.json();
-      setStores(data);
+      const data = await apiClient.getStores();
+      if (Array.isArray(data)) setStores(data);
     } catch (e) {
       console.error(e);
     }
@@ -39,15 +37,12 @@ export default function StoreManager() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const url = editingId ? `${API_URL}/stores/${editingId}` : `${API_URL}/stores`;
-      const method = editingId ? 'PATCH' : 'POST';
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
-      });
-      if (!res.ok) throw new Error('Failed to save store');
+      const res = editingId
+        ? await apiClient.updateStore(editingId, formData)
+        : await apiClient.createStore(formData);
+      if (res?.error) throw new Error(res.error);
       await fetchStores();
+      onRefresh?.();
       setIsModalOpen(false);
     } catch (err) {
       setErrorMsg(err.message);

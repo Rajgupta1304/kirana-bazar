@@ -50,6 +50,7 @@ class CartProvider with ChangeNotifier {
 
   List<CartItem> get items => _items;
   User? get currentUser => _currentUser;
+  bool get isGuest => _currentUser == null || _currentUser!.id.isEmpty || _currentUser!.id == 'usr_guest' || _currentUser!.id == 'usr_demo_1';
   int get selectedTabIndex => _selectedTabIndex;
   List<int> get tabHistory => List.unmodifiable(_tabHistory);
   int get ordersVersion => _ordersVersion;
@@ -137,6 +138,7 @@ class CartProvider with ChangeNotifier {
       _selectedStoreId = storeId;
       _selectedStoreName = storeName;
       _items.clear();
+      _persistCart();
       notifyListeners();
 
       SharedPreferences.getInstance().then((prefs) {
@@ -317,6 +319,7 @@ class CartProvider with ChangeNotifier {
     SharedPreferences.getInstance().then((prefs) {
       prefs.remove(_keyUser);
       prefs.remove(_keyToken);
+      prefs.remove(_keyCart);
     }).catchError((e) {
       debugPrint('Error clearing persistent session: $e');
     });
@@ -347,6 +350,9 @@ class CartProvider with ChangeNotifier {
 
     var existingIndex = _items.indexWhere((i) => i.product.id == product.id);
     if (existingIndex >= 0) {
+      if (product.stock > 0 && _items[existingIndex].quantity >= product.stock) {
+        return; // Cap at available store stock
+      }
       _items[existingIndex].quantity += 1;
     } else {
       _items.add(CartItem(product: product));

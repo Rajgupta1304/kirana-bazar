@@ -1,6 +1,7 @@
 import express from 'express';
 import Category from '../models/Category.js';
 import { isMongoConnected } from '../db/connect.js';
+import { authMiddleware, requireAdmin } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -78,8 +79,8 @@ router.get('/', async (req, res) => {
   }
 });
 
-// POST /api/categories
-router.post('/', async (req, res) => {
+// POST /api/categories (Admin only)
+router.post('/', authMiddleware, requireAdmin, async (req, res) => {
   try {
     const { name, icon, image } = req.body;
     if (!name) return res.status(400).json({ error: 'Name is required' });
@@ -104,8 +105,8 @@ router.post('/', async (req, res) => {
   }
 });
 
-// PUT /api/categories/:id
-router.put('/:id', async (req, res) => {
+// PUT /api/categories/:id (Admin only)
+router.put('/:id', authMiddleware, requireAdmin, async (req, res) => {
   try {
     const { name, icon, image } = req.body;
     const updateData = { updatedAt: new Date() };
@@ -140,8 +141,8 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// DELETE /api/categories/:id
-router.delete('/:id', async (req, res) => {
+// DELETE /api/categories/:id (Admin only)
+router.delete('/:id', authMiddleware, requireAdmin, async (req, res) => {
   try {
     if (isMongoConnected) {
       await Category.deleteOne({ id: req.params.id });

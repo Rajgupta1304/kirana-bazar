@@ -445,6 +445,62 @@ export const apiClient = {
     return await res.json();
   },
 
+  // Stores CRUD (Authenticated)
+  async createStore(storeData) {
+    const res = await fetch(`${API_BASE_URL}/stores`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(storeData)
+    });
+    return await res.json();
+  },
+
+  async updateStore(id, storeData) {
+    const res = await fetch(`${API_BASE_URL}/stores/${id}`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(storeData)
+    });
+    return await res.json();
+  },
+
+  // Coupons API
+  async getAllCoupons() {
+    try {
+      const res = await fetch(`${API_BASE_URL}/coupons/all`, { headers: getHeaders() });
+      if (!res.ok) return [];
+      return await res.json();
+    } catch (_) {
+      return [];
+    }
+  },
+
+  async createCoupon(couponData) {
+    const res = await fetch(`${API_BASE_URL}/coupons`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(couponData)
+    });
+    return await res.json();
+  },
+
+  async updateCoupon(id, couponData) {
+    const res = await fetch(`${API_BASE_URL}/coupons/${id}`, {
+      method: 'PUT',
+      headers: getHeaders(),
+      body: JSON.stringify(couponData)
+    });
+    return await res.json();
+  },
+
+  async deleteCoupon(id) {
+    const res = await fetch(`${API_BASE_URL}/coupons/${id}`, {
+      method: 'DELETE',
+      headers: getHeaders()
+    });
+    return await res.json();
+  },
+
   async searchByImage(image, storeId = 'store_1', visualHint = '') {
     const res = await fetch(`${API_BASE_URL}/products/image-search`, {
       method: 'POST',

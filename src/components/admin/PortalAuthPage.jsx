@@ -257,26 +257,9 @@ export default function PortalAuthPage({ onLogin, onRegister, onSwitchToCustomer
             /* Register Form */
             <form onSubmit={handleRegisterSubmit} className="space-y-4 text-sm relative z-10">
               <div className="group">
-                <label className="font-bold text-gray-300 block mb-2 transition-colors">Choose Account Role</label>
-                <div className="grid grid-cols-2 gap-3 p-1.5 bg-black/40 border border-white/5 rounded-2xl font-extrabold text-xs backdrop-blur-md">
-                  <button
-                    type="button"
-                    onClick={() => setRegRole('Shopkeeper')}
-                    className={`py-3 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 ${
-                      regRole === 'Shopkeeper' ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-black shadow-[0_5px_15px_rgba(251,191,36,0.3)]' : 'text-gray-400 hover:text-white hover:bg-white/5'
-                    }`}
-                  >
-                    <Store className="w-4 h-4" /> Shopkeeper
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRegRole('Admin')}
-                    className={`py-3 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 ${
-                      regRole === 'Admin' ? 'bg-gradient-to-r from-purple-400 to-purple-500 text-black shadow-[0_5px_15px_rgba(168,85,247,0.3)]' : 'text-gray-400 hover:text-white hover:bg-white/5'
-                    }`}
-                  >
-                    <ShieldCheck className="w-4 h-4" /> Store Admin
-                  </button>
+                <label className="font-bold text-gray-300 block mb-2 transition-colors">Account Type</label>
+                <div className="p-2.5 bg-amber-500/10 border border-amber-400/30 rounded-2xl font-extrabold text-xs text-amber-300 flex items-center justify-center gap-2">
+                  <Store className="w-4 h-4" /> Store Partner / Shopkeeper Registration
                 </div>
               </div>
 

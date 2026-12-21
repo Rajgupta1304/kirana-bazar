@@ -6,36 +6,40 @@ import Store from '../models/Store.js';
 import StoreInventory from '../models/StoreInventory.js';
 import DeliveryTask from '../models/DeliveryTask.js';
 import { isMongoConnected } from '../db/connect.js';
+import { authMiddleware, requireShopkeeper } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-// GET /api/analytics
-router.get('/', async (req, res) => {
+// GET /api/analytics (Admin & Shopkeeper only; excludes cancelled/rejected from revenue; uses IST for Today)
+router.get('/', authMiddleware, requireShopkeeper, async (req, res) => {
   try {
-    const targetStoreId = (req.query.storeId && req.query.storeId !== 'all') ? req.query.storeId : (req.query.shopkeeperId || null);
+    const isShopkeeper = ['Shopkeeper', 'Store Manager'].includes(req.user.role);
+    const targetStoreId = isShopkeeper
+      ? (req.user.storeId || req.query.storeId || null)
+      : ((req.query.storeId && req.query.storeId !== 'all') ? req.query.storeId : (req.query.shopkeeperId || null));
     if (isMongoConnected) {
-      const now = new Date();
-      const isDateToday = (dVal) => {
-        if (!dVal) return false;
+      const toIstDateKey = (dVal) => {
+        if (!dVal) return '';
         const d = new Date(dVal);
-        if (isNaN(d.getTime())) return false;
-        return (
-          d.getFullYear() === now.getFullYear() &&
-          d.getMonth() === now.getMonth() &&
-          d.getDate() === now.getDate()
-        );
+        if (isNaN(d.getTime())) return '';
+        return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
       };
+      const todayIstKey = toIstDateKey(new Date());
+      const isDateToday = (dVal) => toIstDateKey(dVal) === todayIstKey;
+      const getStatus = (o) => (o.orderStatus || o.status || '').toUpperCase();
+      const isValidRevenueOrder = (o) => !['CANCELLED', 'REJECTED'].includes(getStatus(o));
+      const isActiveStatus = (o) => ['PLACED', 'PENDING', 'ACCEPTED', 'CONFIRMED', 'PICKING', 'PREPARING', 'PACKED', 'READY_FOR_PICKUP', 'ASSIGNED_TO_RIDER', 'PICKED_UP', 'OUT_FOR_DELIVERY'].includes(getStatus(o));
 
       // Aggregations based on store context
       let orderQuery = targetStoreId ? { $or: [{ storeId: targetStoreId }, { shopkeeperId: targetStoreId }] } : {};
-      const orders = await Order.find(orderQuery);
+      const orders = await Order.find(orderQuery).lean();
       
       const todaysOrders = orders.filter(o => isDateToday(o.createdAt));
-      const todaysRevenue = todaysOrders.reduce((sum, o) => sum + (Number(o.grandTotal) || Number(o.totalAmount) || 0), 0);
-      const totalLifetimeSales = orders.reduce((sum, o) => sum + (Number(o.grandTotal) || Number(o.totalAmount) || 0), 0);
+      const todaysRevenue = todaysOrders.filter(isValidRevenueOrder).reduce((sum, o) => sum + (Number(o.grandTotal) || Number(o.totalAmount) || 0), 0);
+      const totalLifetimeSales = orders.filter(isValidRevenueOrder).reduce((sum, o) => sum + (Number(o.grandTotal) || Number(o.totalAmount) || 0), 0);
       
-      const pendingOrders = orders.filter(o => ['PLACED', 'PENDING', 'ACCEPTED', 'CONFIRMED', 'PICKING', 'PREPARING'].includes(o.status)).length;
-      const cancelledOrders = orders.filter(o => o.status === 'CANCELLED').length;
+      const pendingOrders = orders.filter(isActiveStatus).length;
+      const cancelledOrders = orders.filter(o => ['CANCELLED', 'REJECTED'].includes(getStatus(o))).length;
       
       // Stock
       let lowStockCount = 0;
@@ -68,10 +72,10 @@ router.get('/', async (req, res) => {
       const branchBreakdown = await Promise.all(stores.map(async (st) => {
         const storeOrders = allOrders.filter(o => o.storeId === st.id || o.shopkeeperId === st.id || o.shopkeeperId === st.managerId);
         const storeTodaysOrders = storeOrders.filter(o => isDateToday(o.createdAt));
-        const storeTodaysRevenue = storeTodaysOrders.reduce((sum, o) => sum + (Number(o.grandTotal) || Number(o.totalAmount) || 0), 0);
-        const storeRevenue = storeOrders.reduce((sum, o) => sum + (Number(o.grandTotal) || Number(o.totalAmount) || 0), 0);
-        const storePending = storeOrders.filter(o => ['PLACED', 'PENDING', 'ACCEPTED', 'CONFIRMED', 'PICKING', 'PREPARING'].includes(o.status)).length;
-        const storeDelivered = storeOrders.filter(o => o.status === 'DELIVERED').length;
+        const storeTodaysRevenue = storeTodaysOrders.filter(isValidRevenueOrder).reduce((sum, o) => sum + (Number(o.grandTotal) || Number(o.totalAmount) || 0), 0);
+        const storeRevenue = storeOrders.filter(isValidRevenueOrder).reduce((sum, o) => sum + (Number(o.grandTotal) || Number(o.totalAmount) || 0), 0);
+        const storePending = storeOrders.filter(isActiveStatus).length;
+        const storeDelivered = storeOrders.filter(o => getStatus(o) === 'DELIVERED').length;
         const storeLowStock = await StoreInventory.countDocuments({ storeId: st.id, stock: { $lte: 10 } });
         const storeTotalProducts = await StoreInventory.countDocuments({ storeId: st.id });
         const manager = storeStaffUsers.find(u => u.id === st.managerId || u.storeId === st.id);

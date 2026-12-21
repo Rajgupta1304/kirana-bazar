@@ -109,6 +109,12 @@ export default function AdminSidebar({
           label: 'Banners & Ads',
           icon: ImageIcon,
           roles: ['Admin', 'Super Admin']
+        },
+        {
+          id: 'coupons',
+          label: 'Coupons & Promos',
+          icon: Tags,
+          roles: ['Admin', 'Super Admin']
         }
       ]
     },

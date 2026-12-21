@@ -193,6 +193,12 @@ class Order {
   final String id;
   final double totalAmount;
   final double deliveryFee;
+  final double tip;
+  final String couponCode;
+  final double discountAmount;
+  final String paymentMethod;
+  final String paymentStatus;
+  final String deliveryInstructions;
   final double grandTotal;
   final String status;
   final List<dynamic> items;
@@ -213,6 +219,12 @@ class Order {
     required this.id,
     this.totalAmount = 0.0,
     this.deliveryFee = 0.0,
+    this.tip = 0.0,
+    this.couponCode = '',
+    this.discountAmount = 0.0,
+    this.paymentMethod = 'COD',
+    this.paymentStatus = 'PENDING',
+    this.deliveryInstructions = '',
     required this.grandTotal,
     required this.status,
     required this.items,
@@ -231,7 +243,7 @@ class Order {
   });
 
   factory Order.fromJson(Map<String, dynamic> json) {
-    final rawStatus = json['status']?.toString() ?? json['orderStatus']?.toString() ?? 'PENDING';
+    final rawStatus = json['orderStatus']?.toString() ?? json['status']?.toString() ?? 'PLACED';
     final custDetails = json['customerDetails'] is Map ? json['customerDetails'] as Map : null;
     final riderLoc = json['riderLocation'] is Map ? json['riderLocation'] as Map : null;
 
@@ -258,14 +270,18 @@ class Order {
     final parsedGrandTotal = _toDouble(json['grandTotal'] ?? json['totalAmount']);
     final parsedDeliveryFee = json['deliveryFee'] != null
         ? _toDouble(json['deliveryFee'])
-        : (parsedGrandTotal > parsedTotalAmount
-            ? (parsedGrandTotal - parsedTotalAmount)
-            : (parsedTotalAmount > 0 && parsedTotalAmount < 500 ? 15.0 : 0.0));
+        : (parsedTotalAmount > 0 && parsedTotalAmount < 500 ? 15.0 : 0.0);
 
     return Order(
       id: json['id']?.toString() ?? json['_id']?.toString() ?? '',
       totalAmount: parsedTotalAmount,
       deliveryFee: parsedDeliveryFee,
+      tip: _toDouble(json['tip']),
+      couponCode: json['couponCode']?.toString() ?? '',
+      discountAmount: _toDouble(json['discountAmount']),
+      paymentMethod: json['paymentMethod']?.toString() ?? 'COD',
+      paymentStatus: json['paymentStatus']?.toString() ?? 'PENDING',
+      deliveryInstructions: json['deliveryInstructions']?.toString() ?? '',
       grandTotal: parsedGrandTotal,
       status: rawStatus,
       items: parsedItems,
@@ -273,12 +289,12 @@ class Order {
       address: addr,
       createdAt: json['createdAt']?.toString() ?? '',
       storeId: json['storeId']?.toString() ?? '',
-      storeName: json['storeName']?.toString() ?? 'Sector 14 Express Hub',
+      storeName: json['storeName']?.toString() ?? 'Kirana Store Hub',
       deliveryOtp: json['deliveryOtp']?.toString() ?? '',
       deliveredAt: json['deliveredAt']?.toString() ?? '',
       etaMinutes: _toInt(json['etaMinutes'] ?? 10),
-      driverName: json['driverName']?.toString() ?? json['deliveryPartnerName']?.toString() ?? 'Vikram Sharma',
-      driverPhone: json['driverPhone']?.toString() ?? json['deliveryPartnerPhone']?.toString() ?? '+91 98765 12345',
+      driverName: json['driverName']?.toString() ?? json['deliveryPartnerName']?.toString() ?? 'Assigning soon',
+      driverPhone: json['driverPhone']?.toString() ?? json['deliveryPartnerPhone']?.toString() ?? '',
       riderLat: _toDouble(riderLoc != null ? riderLoc['lat'] : json['riderLat']),
       riderLng: _toDouble(riderLoc != null ? riderLoc['lng'] : json['riderLng']),
     );
