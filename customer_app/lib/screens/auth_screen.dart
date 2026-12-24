@@ -210,83 +210,51 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Brand Gradient Banner
+                    // AllBlink-style Clean White Brand Header (no heavy orange block)
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
-                      decoration: const BoxDecoration(
-                        gradient: AppTheme.heroGradient,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(24, 30, 24, 10),
+                      color: Colors.white,
                       child: Column(
                         children: [
-                          // DMR Kirana's App Logo Badge
                           Container(
-                            width: 80,
-                            height: 80,
+                            width: 72,
+                            height: 72,
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(22),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.25),
-                                  blurRadius: 18,
-                                  offset: const Offset(0, 8),
-                                ),
-                              ],
-                              border: Border.all(color: Colors.white, width: 2.5),
+                              color: AppTheme.saffronSoft,
+                              borderRadius: BorderRadius.circular(20),
                             ),
                             clipBehavior: Clip.antiAlias,
                             child: Image.asset(
                               'assets/images/logo.png',
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(
-                                decoration: const BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [Color(0xFFFFDF00), Color(0xFFF59E0B)],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                ),
-                                child: const Center(
-                                  child: Icon(
-                                    Icons.shopping_basket_rounded,
-                                    size: 40,
-                                    color: Color(0xFF0F172A),
-                                  ),
+                              errorBuilder: (_, __, ___) => const Center(
+                                child: Icon(
+                                  Icons.shopping_cart_rounded,
+                                  size: 38,
+                                  color: AppTheme.strongSaffron,
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 14),
-                          const Text(
-                            "DMR Kirana's",
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                              letterSpacing: -0.6,
+                          const SizedBox(height: 12),
+                          RichText(
+                            text: const TextSpan(
+                              style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -0.5),
+                              children: [
+                                TextSpan(text: 'DMR ', style: TextStyle(color: AppTheme.textPrimary)),
+                                TextSpan(text: "Kirana's", style: TextStyle(color: AppTheme.strongSaffron)),
+                              ],
                             ),
                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            "India's Quickest Grocery • Delivered in 8 Mins",
+                          const Text(
+                            'Freshness at Your Doorstep · Delivered in 8 Mins',
                             style: TextStyle(
                               fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white.withOpacity(0.9),
+                              fontWeight: FontWeight.w500,
+                              color: AppTheme.textSecondary,
                             ),
-                          ),
-                          const SizedBox(height: 16),
-                          // Feature / Perk Chips
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              _buildPerkChip('⚡ 8-Min Drop'),
-                              _buildPerkChip('🥦 100% Fresh'),
-                              _buildPerkChip('🏷️ Dark Store Rates'),
-                            ],
                           ),
                         ],
                       ),

@@ -342,177 +342,103 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           onRefresh: loadCategories,
           child: CustomScrollView(
             slivers: [
-              // Clean White Header with Saffron & Fresh Green Accents
+              // AllBlink-style Clean White Categories Header
               SliverToBoxAdapter(
                 child: Container(
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    border: Border(bottom: BorderSide(color: AppTheme.border, width: 1)),
-                  ),
-                  padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 10, 16, 14),
+                  color: Colors.white,
+                  padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 8, 16, 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Top Row: DMR Kirana's & Wallet / Profile
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    const Text(
-                                      "DMR Kirana's",
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w900,
-                                        color: AppTheme.textPrimary,
-                                        letterSpacing: -0.4,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: AppTheme.cardMint,
-                                        borderRadius: BorderRadius.circular(20),
-                                        border: Border.all(color: const Color(0xFFBBF7D0)),
-                                      ),
-                                      child: const Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(Icons.bolt_rounded, color: AppTheme.accent, size: 12),
-                                          SizedBox(width: 2),
-                                          Text('8 mins', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: AppTheme.accent)),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 5),
-                                GestureDetector(
-                                  onTap: () => _showAddressSelectorSheet(context, cart),
-                                  behavior: HitTestBehavior.opaque,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: AppTheme.saffronSoft,
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(color: AppTheme.saffronBorder),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
+                            child: GestureDetector(
+                              onTap: () => _showAddressSelectorSheet(context, cart),
+                              behavior: HitTestBehavior.opaque,
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.location_on_rounded, color: AppTheme.strongSaffron, size: 22),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        const Icon(Icons.location_on_rounded, color: AppTheme.strongSaffron, size: 14),
-                                        const SizedBox(width: 4),
-                                        Flexible(
-                                          child: Text(
-                                            'HOME - ${cart.activeAddress}',
-                                            style: const TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppTheme.textPrimary,
+                                        const Text('Categories · 8 mins', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppTheme.textSecondary)),
+                                        Row(
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                'Home - ${cart.activeAddress}',
+                                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
                                             ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
+                                            const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.textPrimary, size: 18),
+                                          ],
                                         ),
-                                        const SizedBox(width: 2),
-                                        const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.primaryDark, size: 16),
                                       ],
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                          Row(
-                            children: [
-                              // Live Kirana Cash Wallet Pill
-                              GestureDetector(
-                                onTap: () => showKiranaWalletSheet(context),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.cardMint,
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(color: const Color(0xFFBBF7D0)),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      const Icon(Icons.account_balance_wallet_rounded, size: 15, color: AppTheme.accent),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        '₹${cart.walletBalance.toStringAsFixed(0)}',
-                                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: AppTheme.textPrimary),
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: () => showKiranaWalletSheet(context),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: AppTheme.cardMintSoft,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: const Color(0xFFBBF7D0)),
                               ),
-                              const SizedBox(width: 8),
-                              // Profile Avatar
-                              GestureDetector(
-                                onTap: () => cart.goToProfile(),
-                                child: Container(
-                                  width: 38,
-                                  height: 38,
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.saffronSoft,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: AppTheme.strongSaffron, width: 1.8),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.account_balance_wallet_outlined, size: 14, color: AppTheme.accent),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '₹${cart.walletBalance.toStringAsFixed(0)}',
+                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: AppTheme.textPrimary),
                                   ),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: cart.currentUser != null && cart.currentUser!.profileImage.isNotEmpty
-                                      ? AppImage(
-                                          imageUrl: cart.currentUser!.profileImage,
-                                          width: 38,
-                                          height: 38,
-                                          fit: BoxFit.cover,
-                                          errorWidget: const Icon(Icons.person_rounded, color: AppTheme.strongSaffron, size: 22),
-                                        )
-                                      : const Icon(Icons.person_rounded, color: AppTheme.strongSaffron, size: 22),
-                                ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ],
                       ),
-
                       const SizedBox(height: 12),
-
-                      // Search Bar
                       Container(
-                        height: 46,
+                        height: 44,
                         decoration: BoxDecoration(
-                          color: AppTheme.background,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppTheme.saffronBorder, width: 1.2),
+                          color: const Color(0xFFF3F4F6),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: TextField(
                           controller: _searchController,
                           onChanged: (val) => setState(() => searchQuery = val),
-                          style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13.5, fontWeight: FontWeight.w600),
+                          style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13.5, fontWeight: FontWeight.w500),
                           decoration: InputDecoration(
                             hintText: 'Search categories...',
-                            hintStyle: const TextStyle(color: AppTheme.textSecondary, fontSize: 13, fontWeight: FontWeight.w500),
-                            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.strongSaffron, size: 22),
+                            hintStyle: const TextStyle(color: AppTheme.textSecondary, fontSize: 13.5),
+                            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.textSecondary, size: 20),
                             suffixIcon: searchQuery.isNotEmpty
                                 ? IconButton(
-                                    icon: const Icon(Icons.close, color: AppTheme.textSecondary, size: 19),
+                                    icon: const Icon(Icons.close, color: AppTheme.textSecondary, size: 18),
                                     onPressed: () {
                                       _searchController.clear();
                                       setState(() => searchQuery = '');
                                     },
                                   )
-                                : const Icon(Icons.mic_none_rounded, color: AppTheme.strongSaffron, size: 21),
+                                : const Icon(Icons.mic_none_rounded, color: AppTheme.textSecondary, size: 20),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
                             filled: false,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 10),
                           ),
                         ),
                       ),
@@ -665,73 +591,41 @@ class _CategoryGridCard extends StatelessWidget {
       },
       child: Column(
         children: [
-          // Pastel Card Container with Category Visual
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: cardBg,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isSelected ? AppTheme.blinkitGreen : Colors.black.withOpacity(0.04),
-                  width: isSelected ? 2.5 : 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: isSelected ? AppTheme.blinkitGreen.withOpacity(0.2) : Colors.black.withOpacity(0.02),
-                    blurRadius: isSelected ? 8 : 6,
-                    offset: const Offset(0, 2),
-                  )
-                ],
+          // AllBlink-style Cream Circular Category Tile
+          Container(
+            width: 66,
+            height: 66,
+            decoration: BoxDecoration(
+              color: AppTheme.saffronSoft,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: isSelected ? AppTheme.strongSaffron : Colors.transparent,
+                width: 2,
               ),
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: category.image.isNotEmpty
-                          ? AppImage(
-                              imageUrl: category.image,
-                              fit: BoxFit.cover,
-                              errorWidget: Center(
-                                child: Text(category.icon, style: const TextStyle(fontSize: 32)),
-                              ),
-                            )
-                          : Center(
-                              child: Text(category.icon, style: const TextStyle(fontSize: 32)),
-                            ),
-                    ),
-                  ),
-                  if (isSelected)
-                    Positioned(
-                      top: 4,
-                      right: 4,
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: const BoxDecoration(
-                          color: AppTheme.blinkitGreen,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.check, size: 10, color: Colors.white),
-                      ),
-                    ),
-                ],
-              ),
+            ),
+            padding: const EdgeInsets.all(5),
+            child: ClipOval(
+              child: category.image.isNotEmpty
+                  ? AppImage(
+                      imageUrl: category.image,
+                      fit: BoxFit.cover,
+                      errorWidget: Center(child: Text(category.icon, style: const TextStyle(fontSize: 28))),
+                    )
+                  : Center(child: Text(category.icon, style: const TextStyle(fontSize: 28))),
             ),
           ),
           const SizedBox(height: 6),
-          // Category Label Below
           SizedBox(
-            height: 32,
+            height: 30,
             child: Text(
               category.name,
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
-                color: isSelected ? AppTheme.blinkitGreen : const Color(0xFF1E293B),
+                fontSize: 11.5,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                color: isSelected ? AppTheme.strongSaffron : AppTheme.textPrimary,
                 height: 1.15,
               ),
             ),

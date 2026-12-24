@@ -190,20 +190,30 @@ class _CartScreenState extends State<CartScreen> {
                           ],
                         ),
                       ),
+                      // Clean AllBlink-style Outlined Quantity Stepper
                       Container(
                         decoration: BoxDecoration(
-                          color: AppTheme.strongSaffron,
-                          borderRadius: BorderRadius.circular(12),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppTheme.borderLight, width: 1.2),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            IconButton(icon: const Icon(Icons.remove, color: Colors.white, size: 16), constraints: const BoxConstraints(), padding: const EdgeInsets.all(8), onPressed: () => cart.remove(item.product)),
-                            Text('${item.quantity}', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
                             IconButton(
-                              icon: Icon(Icons.add, color: reachedMax ? Colors.white54 : Colors.white, size: 16),
+                              icon: const Icon(Icons.remove, color: AppTheme.textPrimary, size: 15),
                               constraints: const BoxConstraints(),
-                              padding: const EdgeInsets.all(8),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              onPressed: () => cart.remove(item.product),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              child: Text('${item.quantity}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AppTheme.textPrimary)),
+                            ),
+                            IconButton(
+                              icon: Icon(Icons.add, color: reachedMax ? Colors.grey.shade300 : AppTheme.strongSaffron, size: 15),
+                              constraints: const BoxConstraints(),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                               onPressed: reachedMax ? null : () => cart.add(item.product),
                             ),
                           ],
@@ -408,16 +418,16 @@ class _CartScreenState extends State<CartScreen> {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
                                   decoration: BoxDecoration(
-                                    color: _paymentMethod == 'COD' ? const Color(0xFFECFDF5) : Colors.grey.shade50,
+                                    color: _paymentMethod == 'COD' ? AppTheme.saffronSoft : Colors.white,
                                     borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: _paymentMethod == 'COD' ? AppTheme.accent : Colors.grey.shade300, width: 1.5),
+                                    border: Border.all(color: _paymentMethod == 'COD' ? AppTheme.strongSaffron : AppTheme.borderLight, width: 1.4),
                                   ),
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.payments_outlined, size: 18, color: _paymentMethod == 'COD' ? AppTheme.accent : Colors.grey),
+                                      Icon(Icons.payments_outlined, size: 17, color: _paymentMethod == 'COD' ? AppTheme.strongSaffron : AppTheme.textSecondary),
                                       const SizedBox(width: 6),
-                                      const Text('Cash on Delivery', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                                      Text('Cash on Delivery', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: _paymentMethod == 'COD' ? AppTheme.textPrimary : AppTheme.textSecondary)),
                                     ],
                                   ),
                                 ),
@@ -431,16 +441,16 @@ class _CartScreenState extends State<CartScreen> {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
                                   decoration: BoxDecoration(
-                                    color: _paymentMethod == 'UPI' ? const Color(0xFFECFDF5) : Colors.grey.shade50,
+                                    color: _paymentMethod == 'UPI' ? AppTheme.saffronSoft : Colors.white,
                                     borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: _paymentMethod == 'UPI' ? AppTheme.accent : Colors.grey.shade300, width: 1.5),
+                                    border: Border.all(color: _paymentMethod == 'UPI' ? AppTheme.strongSaffron : AppTheme.borderLight, width: 1.4),
                                   ),
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.qr_code_2_rounded, size: 18, color: _paymentMethod == 'UPI' ? AppTheme.accent : Colors.grey),
+                                      Icon(Icons.qr_code_2_rounded, size: 17, color: _paymentMethod == 'UPI' ? AppTheme.strongSaffron : AppTheme.textSecondary),
                                       const SizedBox(width: 6),
-                                      const Text('UPI / Online', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                                      Text('UPI / Online', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: _paymentMethod == 'UPI' ? AppTheme.textPrimary : AppTheme.textSecondary)),
                                     ],
                                   ),
                                 ),

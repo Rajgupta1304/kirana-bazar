@@ -152,28 +152,40 @@ class _KiranaWalletSheetState extends State<_KiranaWalletSheet> {
           ),
           const SizedBox(height: 12),
 
-          // Balance Hero Card (Emerald Gradient)
+          // AllBlink-style Mint Green Balance Card with Saffron Add Money CTA
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              gradient: AppTheme.heroGradient,
+              gradient: AppTheme.walletMintGradient,
               borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(color: AppTheme.accent.withOpacity(0.25), blurRadius: 14, offset: const Offset(0, 6)),
-              ],
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const Text('AVAILABLE BALANCE', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
-                const SizedBox(height: 6),
-                Text(
-                  '₹${displayBal.toStringAsFixed(0)}',
-                  style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Available Balance', style: TextStyle(color: AppTheme.textPrimary, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Text(
+                      '₹${displayBal.toStringAsFixed(0)}',
+                      style: const TextStyle(color: AppTheme.textPrimary, fontSize: 32, fontWeight: FontWeight.w900, letterSpacing: -0.5),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                const Text('Use Kirana Cash for instant 1-tap checkout & refunds', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
+                ElevatedButton(
+                  onPressed: _toppingUp ? null : () => _topUp(250),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.strongSaffron,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    elevation: 0,
+                  ),
+                  child: Text(_toppingUp ? '...' : '+ Add ₹250', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                ),
               ],
             ),
           ),

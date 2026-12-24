@@ -380,25 +380,22 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final isSelected = selectedFilter == key;
     return GestureDetector(
       onTap: () => setState(() => selectedFilter = key),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.strongSaffron : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? AppTheme.strongSaffron : AppTheme.border,
+          border: Border(
+            bottom: BorderSide(
+              color: isSelected ? AppTheme.strongSaffron : Colors.transparent,
+              width: 2.5,
+            ),
           ),
-          boxShadow: isSelected
-              ? [BoxShadow(color: AppTheme.strongSaffron.withOpacity(0.25), blurRadius: 8, offset: const Offset(0, 3))]
-              : [],
         ),
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 12,
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-            color: isSelected ? Colors.white : const Color(0xFF64748B),
+            fontSize: 13.5,
+            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+            color: isSelected ? AppTheme.strongSaffron : AppTheme.textSecondary,
           ),
         ),
       ),
@@ -462,16 +459,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isActive ? AppTheme.accent.withOpacity(0.3) : Colors.grey.shade200,
-            width: isActive ? 1.5 : 1.0,
-          ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppTheme.borderLight, width: 1.0),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.03),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
             )
           ],
         ),
@@ -481,10 +475,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
           // Order Header
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: isActive ? AppTheme.accent.withOpacity(0.06) : Colors.grey.shade50,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
-              border: Border(bottom: BorderSide(color: Colors.grey.shade100)),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(15)),
+              border: Border(bottom: BorderSide(color: AppTheme.border)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -760,32 +754,31 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   ],
                   Container(
                     margin: const EdgeInsets.only(top: 12),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0C831F).withOpacity(0.08),
+                      color: AppTheme.strongSaffron,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF0C831F).withOpacity(0.2)),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.navigation, size: 14, color: Color(0xFF0C831F)),
+                            const Icon(Icons.near_me_rounded, size: 15, color: Colors.white),
                             const SizedBox(width: 8),
                             Text(
                               order.status == 'OUT_FOR_DELIVERY'
-                                  ? 'Live Delivery Tracking & OTP • Tap to View'
-                                  : 'Order & Live Delivery Details',
+                                  ? 'Track Order & Live OTP'
+                                  : 'Track Order & Live Details',
                               style: const TextStyle(
-                                fontSize: 12,
+                                fontSize: 12.5,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF0C831F),
+                                color: Colors.white,
                               ),
                             ),
                           ],
                         ),
-                        const Icon(Icons.arrow_forward_ios, size: 12, color: Color(0xFF0C831F)),
+                        const Icon(Icons.arrow_forward_ios, size: 12, color: Colors.white),
                       ],
                     ),
                   ),

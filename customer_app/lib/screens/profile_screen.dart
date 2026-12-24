@@ -490,63 +490,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildProfileView(User user) {
     final avatarLetter = user.name.isNotEmpty ? user.name[0].toUpperCase() : 'C';
+    final walletBal = context.watch<CartProvider>().walletBalance;
 
     return Scaffold(
-      backgroundColor: AppTheme.background,
-      body: CustomScrollView(
-        slivers: [
-          // Clean White + Modern Saffron Profile Header
-          SliverAppBar(
-            expandedHeight: 210.0,
-            floating: false,
-            pinned: true,
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            flexibleSpace: FlexibleSpaceBar(
-              background: Container(
-                decoration: const BoxDecoration(
-                  gradient: AppTheme.heroGradient,
-                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-                ),
-                child: SafeArea(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                children: [
+                  // AllBlink-style Clean White Profile Header Row
+                  Row(
                     children: [
-                      // Profile Image with Camera badge
                       Stack(
                         children: [
                           GestureDetector(
                             onTap: () => _pickAndUploadProfileImage(user),
                             child: Container(
-                              width: 80,
-                              height: 80,
+                              width: 62,
+                              height: 62,
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: AppTheme.saffronSoft,
                                 shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 3.5),
-                                boxShadow: [
-                                  BoxShadow(color: Colors.black.withOpacity(0.18), blurRadius: 14, offset: const Offset(0, 4))
-                                ],
+                                border: Border.all(color: AppTheme.saffronBorder, width: 1.5),
                               ),
                               clipBehavior: Clip.antiAlias,
                               child: user.profileImage.isNotEmpty
                                   ? AppImage(
                                       imageUrl: user.profileImage,
-                                      width: 80,
-                                      height: 80,
+                                      width: 62,
+                                      height: 62,
                                       fit: BoxFit.cover,
                                       errorWidget: Center(
                                         child: Text(
                                           avatarLetter,
-                                          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: AppTheme.primaryDark),
+                                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppTheme.strongSaffron),
                                         ),
                                       ),
                                     )
                                   : Center(
                                       child: Text(
                                         avatarLetter,
-                                        style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: AppTheme.primaryDark),
+                                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppTheme.strongSaffron),
                                       ),
                                     ),
                             ),
@@ -557,202 +544,168 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             child: GestureDetector(
                               onTap: () => _pickAndUploadProfileImage(user),
                               child: Container(
-                                padding: const EdgeInsets.all(6),
+                                padding: const EdgeInsets.all(4),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.accent,
+                                  color: AppTheme.strongSaffron,
                                   shape: BoxShape.circle,
-                                  border: Border.all(color: Colors.white, width: 2),
-                                  boxShadow: [
-                                    BoxShadow(color: Colors.black.withOpacity(0.22), blurRadius: 4),
-                                  ],
+                                  border: Border.all(color: Colors.white, width: 1.8),
                                 ),
-                                child: const Icon(Icons.camera_alt, color: Colors.white, size: 14),
+                                child: const Icon(Icons.camera_alt, color: Colors.white, size: 11),
                               ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        user.name,
-                        style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.3),
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          user.phone.isNotEmpty ? user.phone : (user.email.isNotEmpty ? user.email : 'Customer Account'),
-                          style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // Content List
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Wallet / Kirana Cash Cards
-                  Row(
-                    children: [
+                      const SizedBox(width: 14),
                       Expanded(
-                        child: GestureDetector(
-                          onTap: () => showKiranaWalletSheet(context),
-                          child: Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: const Color(0xFFA7F3D0)),
-                              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10)],
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              user.name,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.textPrimary,
+                                letterSpacing: -0.3,
+                              ),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            const SizedBox(height: 4),
+                            Row(
                               children: [
-                                const Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Icon(Icons.account_balance_wallet_rounded, color: AppTheme.accent, size: 20),
-                                        SizedBox(width: 6),
-                                        Text('Kirana Cash', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF64748B))),
-                                      ],
-                                    ),
-                                    Icon(Icons.add_circle_outline, color: AppTheme.accent, size: 16),
-                                  ],
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.accent,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    user.phone.isNotEmpty ? user.phone : 'Verified Member',
+                                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                                  ),
                                 ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  '₹${context.watch<CartProvider>().walletBalance.toStringAsFixed(0)}',
-                                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
-                                ),
-                                const Text('Tap to add / history', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppTheme.accent)),
                               ],
                             ),
-                          ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => context.read<CartProvider>().goToOrders(),
-                          child: Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: AppTheme.saffronBorder),
-                                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10)],
-                              ),
-                              child: const Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Icon(Icons.receipt_long_rounded, color: AppTheme.strongSaffron, size: 20),
-                                      SizedBox(width: 8),
-                                      Text('Orders', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textSecondary)),
-                                    ],
-                                  ),
-                                  SizedBox(height: 10),
-                                  Text('View Live ➔', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppTheme.primaryDark)),
-                                  SizedBox(height: 2),
-                                  Text('Track & reorder', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppTheme.textSecondary)),
-                                ],
-                              ),
-                          ),
-                        ),
+                      IconButton(
+                        onPressed: () => _showEditProfileDialog(user),
+                        icon: const Icon(Icons.edit_outlined, color: AppTheme.textSecondary, size: 20),
+                        tooltip: 'Edit Profile',
                       ),
                     ],
                   ),
 
-                  const SizedBox(height: 24),
-                  const Text('Account Settings', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppTheme.textPrimary)),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 18),
+                  const Divider(height: 1, color: AppTheme.borderLight),
+                  const SizedBox(height: 8),
 
+                  // Clean AllBlink-style Menu Rows
                   _buildMenuItem(
-                    icon: Icons.person_outline,
-                    title: 'Edit Profile',
-                    subtitle: 'Update name, phone number',
-                    onTap: () => _showEditProfileDialog(user),
-                  ),
-
-                  _buildMenuItem(
-                    icon: Icons.location_on_outlined,
-                    title: 'Saved Delivery Address',
-                    subtitle: user.address,
-                    onTap: () => _showAddressDialog(user),
-                  ),
-
-                  _buildMenuItem(
-                    icon: Icons.shopping_bag_outlined,
-                    title: 'Order History & Receipts',
+                    icon: Icons.inventory_2_outlined,
+                    title: 'My Orders',
                     subtitle: 'Track live dispatch or view past orders',
                     onTap: () => context.read<CartProvider>().goToOrders(),
                   ),
-
                   _buildMenuItem(
-                    icon: Icons.support_agent_outlined,
-                    title: 'Help & Customer Support',
+                    icon: Icons.account_balance_wallet_outlined,
+                    title: 'My Wallet',
+                    subtitle: 'Kirana Cash balance & history',
+                    trailingBadge: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppTheme.cardMintSoft,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFBBF7D0)),
+                      ),
+                      child: Text(
+                        '₹${walletBal.toStringAsFixed(0)}',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.accent),
+                      ),
+                    ),
+                    onTap: () => showKiranaWalletSheet(context),
+                  ),
+                  _buildMenuItem(
+                    icon: Icons.location_on_outlined,
+                    title: 'Addresses',
+                    subtitle: user.address,
+                    onTap: () => _showAddressDialog(user),
+                  ),
+                  _buildMenuItem(
+                    icon: Icons.person_outline_rounded,
+                    title: 'Edit Profile',
+                    subtitle: 'Update name & mobile number',
+                    onTap: () => _showEditProfileDialog(user),
+                  ),
+                  _buildMenuItem(
+                    icon: Icons.headset_mic_outlined,
+                    title: 'Help & Support',
                     subtitle: '24/7 Helpline, chat and FAQs',
                     onTap: _showHelpSupportDialog,
                   ),
 
-                  const SizedBox(height: 24),
-
-                  // Logout Button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        showDialog(
-                          context: context,
-                          builder: (ctx) => AlertDialog(
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                            title: const Text('Sign Out?', style: TextStyle(fontWeight: FontWeight.w800)),
-                            content: const Text('Are you sure you want to sign out of your account?'),
-                            actions: [
-                              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-                              ElevatedButton(
-                                onPressed: () {
-                                  Navigator.pop(ctx);
-                                  context.read<CartProvider>().logout();
-                                },
-                                style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-                                child: const Text('Sign Out', style: TextStyle(color: Colors.white)),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.logout, size: 18, color: Colors.redAccent),
-                      label: const Text('Sign Out of Account', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: Colors.redAccent.withOpacity(0.4)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      ),
-                    ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Divider(height: 1, color: AppTheme.borderLight),
                   ),
 
-                  const SizedBox(height: 40),
+                  // Clean Sign Out Row (matching AllBlink)
+                  ListTile(
+                    onTap: () {
+                      showDialog(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                          title: const Text('Sign Out?', style: TextStyle(fontWeight: FontWeight.w800)),
+                          content: const Text('Are you sure you want to sign out of your account?'),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                            ElevatedButton(
+                              onPressed: () {
+                                Navigator.pop(ctx);
+                                context.read<CartProvider>().logout();
+                              },
+                              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.discountCoral),
+                              child: const Text('Sign Out', style: TextStyle(color: Colors.white)),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    leading: const Icon(Icons.logout_rounded, size: 22, color: AppTheme.discountCoral),
+                    title: const Text(
+                      'Sign Out',
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppTheme.discountCoral),
+                    ),
+                  ),
                 ],
               ),
             ),
-          ),
-        ],
+
+            // Subtle AllBlink-style Brand Footer
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16, top: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.shopping_cart_rounded, size: 20, color: AppTheme.strongSaffron),
+                  const SizedBox(width: 6),
+                  RichText(
+                    text: const TextSpan(
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: -0.3),
+                      children: [
+                        TextSpan(text: 'DMR ', style: TextStyle(color: AppTheme.textPrimary)),
+                        TextSpan(text: "Kirana's", style: TextStyle(color: AppTheme.strongSaffron)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -761,29 +714,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required IconData icon,
     required String title,
     String? subtitle,
+    Widget? trailingBadge,
     required VoidCallback onTap,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppTheme.border),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 8)],
-      ),
-      child: ListTile(
-        onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        leading: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: AppTheme.saffronSoft, borderRadius: BorderRadius.circular(12)),
-          child: Icon(icon, color: AppTheme.strongSaffron, size: 20),
-        ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppTheme.textPrimary)),
-        subtitle: subtitle != null
-            ? Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary))
-            : null,
-        trailing: const Icon(Icons.chevron_right, size: 20, color: AppTheme.primaryDark),
+    return ListTile(
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+      leading: Icon(icon, color: AppTheme.textPrimary, size: 22),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppTheme.textPrimary)),
+      subtitle: subtitle != null && subtitle.isNotEmpty
+          ? Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary))
+          : null,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (trailingBadge != null) ...[
+            trailingBadge,
+            const SizedBox(width: 6),
+          ],
+          const Icon(Icons.chevron_right_rounded, size: 20, color: AppTheme.textSecondary),
+        ],
       ),
     );
   }

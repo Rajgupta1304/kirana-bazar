@@ -101,36 +101,14 @@ class _MainScreenState extends State<MainScreen> {
           elevation: 0,
           backgroundColor: Colors.white,
           items: [
-            BottomNavigationBarItem(
-              icon: const Padding(
-                padding: EdgeInsets.only(bottom: 2),
-                child: Icon(Icons.home_outlined, size: 24),
-              ),
-              activeIcon: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                margin: const EdgeInsets.only(bottom: 2),
-                decoration: BoxDecoration(
-                  color: AppTheme.saffronSoft,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.home_rounded, size: 22, color: AppTheme.strongSaffron),
-              ),
+            const BottomNavigationBarItem(
+              icon: Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.home_outlined, size: 23)),
+              activeIcon: Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.home_rounded, size: 23, color: AppTheme.strongSaffron)),
               label: 'Home',
             ),
-            BottomNavigationBarItem(
-              icon: const Padding(
-                padding: EdgeInsets.only(bottom: 2),
-                child: Icon(Icons.grid_view_outlined, size: 24),
-              ),
-              activeIcon: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                margin: const EdgeInsets.only(bottom: 2),
-                decoration: BoxDecoration(
-                  color: AppTheme.saffronSoft,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.grid_view_rounded, size: 22, color: AppTheme.strongSaffron),
-              ),
+            const BottomNavigationBarItem(
+              icon: Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.grid_view_outlined, size: 23)),
+              activeIcon: Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.grid_view_rounded, size: 23, color: AppTheme.strongSaffron)),
               label: 'Categories',
             ),
             BottomNavigationBarItem(
@@ -139,13 +117,13 @@ class _MainScreenState extends State<MainScreen> {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    const Icon(Icons.shopping_cart_outlined, size: 24),
+                    const Icon(Icons.shopping_cart_outlined, size: 23),
                     if (cartItemsCount > 0)
                       Positioned(
                         right: -6,
                         top: -4,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                           decoration: BoxDecoration(
                             color: AppTheme.strongSaffron,
                             borderRadius: BorderRadius.circular(10),
@@ -153,34 +131,25 @@ class _MainScreenState extends State<MainScreen> {
                           ),
                           child: Text(
                             '$cartItemsCount',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w900,
-                            ),
+                            style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900),
                           ),
                         ),
                       ),
                   ],
                 ),
               ),
-              activeIcon: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                margin: const EdgeInsets.only(bottom: 2),
-                decoration: BoxDecoration(
-                  color: AppTheme.saffronSoft,
-                  borderRadius: BorderRadius.circular(12),
-                ),
+              activeIcon: Padding(
+                padding: const EdgeInsets.only(bottom: 2),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    const Icon(Icons.shopping_cart_rounded, size: 22, color: AppTheme.strongSaffron),
+                    const Icon(Icons.shopping_cart_rounded, size: 23, color: AppTheme.strongSaffron),
                     if (cartItemsCount > 0)
                       Positioned(
-                        right: -8,
-                        top: -5,
+                        right: -6,
+                        top: -4,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                           decoration: BoxDecoration(
                             color: AppTheme.strongSaffron,
                             borderRadius: BorderRadius.circular(10),
@@ -188,11 +157,7 @@ class _MainScreenState extends State<MainScreen> {
                           ),
                           child: Text(
                             '$cartItemsCount',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w900,
-                            ),
+                            style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900),
                           ),
                         ),
                       ),
@@ -201,36 +166,14 @@ class _MainScreenState extends State<MainScreen> {
               ),
               label: 'Cart',
             ),
-            BottomNavigationBarItem(
-              icon: const Padding(
-                padding: EdgeInsets.only(bottom: 2),
-                child: Icon(Icons.receipt_long_outlined, size: 24),
-              ),
-              activeIcon: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                margin: const EdgeInsets.only(bottom: 2),
-                decoration: BoxDecoration(
-                  color: AppTheme.saffronSoft,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.receipt_long_rounded, size: 22, color: AppTheme.strongSaffron),
-              ),
+            const BottomNavigationBarItem(
+              icon: Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.receipt_long_outlined, size: 23)),
+              activeIcon: Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.receipt_long_rounded, size: 23, color: AppTheme.strongSaffron)),
               label: 'Orders',
             ),
-            BottomNavigationBarItem(
-              icon: const Padding(
-                padding: EdgeInsets.only(bottom: 2),
-                child: Icon(Icons.person_outline, size: 24),
-              ),
-              activeIcon: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                margin: const EdgeInsets.only(bottom: 2),
-                decoration: BoxDecoration(
-                  color: AppTheme.saffronSoft,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.person_rounded, size: 22, color: AppTheme.strongSaffron),
-              ),
+            const BottomNavigationBarItem(
+              icon: Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.person_outline, size: 23)),
+              activeIcon: Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.person_rounded, size: 23, color: AppTheme.strongSaffron)),
               label: 'Profile',
             ),
           ],
