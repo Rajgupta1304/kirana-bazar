@@ -1012,7 +1012,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         ),
                                         child: Row(
                                           children: [
-                                            const Icon(Icons.account_balance_wallet_rounded, size: 16, color: AppTheme.accent),
+                                            const Icon(Icons.account_balance_wallet_rounded, size: 16, color: AppTheme.primaryDark),
                                             const SizedBox(width: 4),
                                             Text(
                                               '₹${cart.walletBalance.toStringAsFixed(0)}',
@@ -2109,12 +2109,13 @@ class _AddToCartButton extends StatelessWidget {
               }
             },
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppTheme.blinkitGreen,
-              side: const BorderSide(color: AppTheme.blinkitGreen, width: 1.5),
+              backgroundColor: AppTheme.cardYellow,
+              foregroundColor: AppTheme.primaryDark,
+              side: const BorderSide(color: AppTheme.primary, width: 1.5),
               padding: const EdgeInsets.symmetric(horizontal: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            child: const Text('ADD', style: TextStyle(color: AppTheme.blinkitGreen, fontWeight: FontWeight.w900, fontSize: 12)),
+            child: const Text('ADD', style: TextStyle(color: AppTheme.primaryDark, fontWeight: FontWeight.w900, fontSize: 12)),
           ),
         );
       },

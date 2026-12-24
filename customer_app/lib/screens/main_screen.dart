@@ -93,8 +93,8 @@ class _MainScreenState extends State<MainScreen> {
             }
             cart.setTab(index);
           },
-          selectedItemColor: const Color(0xFF0F172A),
-          unselectedItemColor: const Color(0xFF64748B),
+          selectedItemColor: AppTheme.primaryDark,
+          unselectedItemColor: AppTheme.textSecondary,
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11),
           unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 11),
           type: BottomNavigationBarType.fixed,
@@ -108,7 +108,7 @@ class _MainScreenState extends State<MainScreen> {
               ),
               activeIcon: Padding(
                 padding: EdgeInsets.only(bottom: 2),
-                child: Icon(Icons.home_rounded, size: 24, color: Color(0xFFEAB308)),
+                child: Icon(Icons.home_rounded, size: 24, color: AppTheme.primary),
               ),
               label: 'Home',
             ),
@@ -119,7 +119,7 @@ class _MainScreenState extends State<MainScreen> {
               ),
               activeIcon: Padding(
                 padding: EdgeInsets.only(bottom: 2),
-                child: Icon(Icons.grid_view_rounded, size: 24, color: Color(0xFF0F172A)),
+                child: Icon(Icons.grid_view_rounded, size: 24, color: AppTheme.primary),
               ),
               label: 'Categories',
             ),

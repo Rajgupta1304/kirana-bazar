@@ -431,7 +431,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                                   ),
                                   child: Row(
                                     children: [
-                                      const Icon(Icons.account_balance_wallet_rounded, size: 16, color: AppTheme.accent),
+                                      const Icon(Icons.account_balance_wallet_rounded, size: 16, color: AppTheme.primaryDark),
                                       const SizedBox(width: 4),
                                       Text(
                                         '₹${cart.walletBalance.toStringAsFixed(0)}',

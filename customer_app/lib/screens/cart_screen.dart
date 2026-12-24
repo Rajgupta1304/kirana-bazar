@@ -192,7 +192,7 @@ class _CartScreenState extends State<CartScreen> {
                       ),
                       Container(
                         decoration: BoxDecoration(
-                          color: AppTheme.accent,
+                          color: AppTheme.primary,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
