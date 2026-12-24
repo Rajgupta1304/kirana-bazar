@@ -14,6 +14,7 @@ class CartScreen extends StatefulWidget {
 
 class _CartScreenState extends State<CartScreen> {
   String _paymentMethod = 'COD'; // COD | UPI
+  bool _useWallet = false;
   double _tip = 0.0;
   String _deliveryInstruction = '';
   final TextEditingController _couponCtrl = TextEditingController();
@@ -110,7 +111,10 @@ class _CartScreenState extends State<CartScreen> {
     final double itemTotal = cart.totalAmount;
     final double effectiveDiscount = _appliedCouponCode.isNotEmpty ? _couponDiscount.clamp(0, itemTotal) : 0.0;
     final double deliveryFee = itemTotal >= 500 ? 0.0 : 15.0;
-    final double grandTotal = (itemTotal - effectiveDiscount + deliveryFee + _tip).clamp(0, double.infinity);
+    final double preWalletTotal = (itemTotal - effectiveDiscount + deliveryFee + _tip).clamp(0, double.infinity);
+    final double walletAvail = cart.walletBalance;
+    final double walletUsed = (_useWallet && walletAvail > 0) ? (walletAvail < preWalletTotal ? walletAvail : preWalletTotal) : 0.0;
+    final double grandTotal = (preWalletTotal - walletUsed).clamp(0, double.infinity);
 
     return Scaffold(
       backgroundColor: AppTheme.background,
@@ -351,7 +355,7 @@ class _CartScreenState extends State<CartScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Payment Method Selector
+                  // Payment Method Selector + Kirana Cash Wallet Toggle
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
@@ -362,6 +366,37 @@ class _CartScreenState extends State<CartScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (walletAvail > 0) ...[
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: AppTheme.cardMint,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0xFFA7F3D0)),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.account_balance_wallet_rounded, color: AppTheme.accent, size: 20),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text('Use Kirana Cash', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                                      Text('Available: ₹${walletAvail.toStringAsFixed(0)}', style: const TextStyle(fontSize: 11, color: AppTheme.accent, fontWeight: FontWeight.w700)),
+                                    ],
+                                  ),
+                                ),
+                                Switch(
+                                  value: _useWallet,
+                                  activeColor: AppTheme.accent,
+                                  onChanged: (v) => setState(() => _useWallet = v),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         const Text('Payment Method', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
                         const SizedBox(height: 8),
                         Row(
@@ -436,6 +471,7 @@ class _CartScreenState extends State<CartScreen> {
                         _BillRow(title: 'Delivery Fee', amount: deliveryFee, isFree: deliveryFee == 0),
                         const _BillRow(title: 'Handling Charge', amount: 0, isFree: true),
                         if (_tip > 0) _BillRow(title: 'Rider Tip', amount: _tip),
+                        if (walletUsed > 0) _BillRow(title: 'Kirana Cash Used', amount: -walletUsed, isDiscount: true),
                         if (itemTotal < 500)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 8),
@@ -509,12 +545,14 @@ class _CartScreenState extends State<CartScreen> {
               _paymentMethod,
               couponCode: _appliedCouponCode,
               deliveryInstructions: _deliveryInstruction,
+              useWallet: _useWallet,
             );
             if (!mounted) return;
             Navigator.pop(context); // pop loading
 
             if (order != null) {
               cart.clear();
+              cart.refreshWallet();
               _removeCoupon();
               cart.notifyOrderPlaced(order);
               showDialog(

@@ -15,6 +15,15 @@ const userSchema = new mongoose.Schema({
     address: { type: String, required: true },
     isDefault: { type: Boolean, default: false }
   }],
+  walletBalance: { type: Number, default: 0, min: 0 },
+  walletTransactions: [{
+    id: { type: String, required: true },
+    type: { type: String, enum: ['CREDIT', 'DEBIT'], required: true },
+    amount: { type: Number, required: true },
+    description: { type: String, default: '' },
+    orderId: { type: String, default: '' },
+    createdAt: { type: Date, default: Date.now }
+  }],
   profileImage: { type: String, default: '' },
   vehicle: { type: String, default: 'EV Scooter' },
   rating: { type: Number, default: 4.9 },

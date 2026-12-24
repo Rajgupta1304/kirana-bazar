@@ -215,11 +215,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
                       decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [Color(0xFF0C8CE9), Color(0xFF0265B8)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
+                        gradient: AppTheme.heroGradient,
                       ),
                       child: Column(
                         children: [

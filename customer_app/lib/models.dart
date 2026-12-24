@@ -196,6 +196,7 @@ class Order {
   final double tip;
   final String couponCode;
   final double discountAmount;
+  final double walletUsed;
   final String paymentMethod;
   final String paymentStatus;
   final String deliveryInstructions;
@@ -222,6 +223,7 @@ class Order {
     this.tip = 0.0,
     this.couponCode = '',
     this.discountAmount = 0.0,
+    this.walletUsed = 0.0,
     this.paymentMethod = 'COD',
     this.paymentStatus = 'PENDING',
     this.deliveryInstructions = '',
@@ -279,6 +281,7 @@ class Order {
       tip: _toDouble(json['tip']),
       couponCode: json['couponCode']?.toString() ?? '',
       discountAmount: _toDouble(json['discountAmount']),
+      walletUsed: _toDouble(json['walletUsed']),
       paymentMethod: json['paymentMethod']?.toString() ?? 'COD',
       paymentStatus: json['paymentStatus']?.toString() ?? 'PENDING',
       deliveryInstructions: json['deliveryInstructions']?.toString() ?? '',
@@ -309,6 +312,7 @@ class User {
   final String address;
   final String role;
   final String profileImage;
+  final double walletBalance;
 
   User({
     required this.id,
@@ -318,6 +322,7 @@ class User {
     required this.address,
     this.role = 'Customer',
     this.profileImage = '',
+    this.walletBalance = 0.0,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -342,6 +347,7 @@ class User {
       address: parsedAddress.trim(),
       role: json['role']?.toString() ?? 'Customer',
       profileImage: json['profileImage']?.toString() ?? json['avatar']?.toString() ?? '',
+      walletBalance: _toDouble(json['walletBalance']),
     );
   }
 
@@ -354,6 +360,7 @@ class User {
       'address': address,
       'role': role,
       'profileImage': profileImage,
+      'walletBalance': walletBalance,
     };
   }
 }

@@ -50,6 +50,7 @@ class CartProvider with ChangeNotifier {
 
   List<CartItem> get items => _items;
   User? get currentUser => _currentUser;
+  double get walletBalance => _currentUser?.walletBalance ?? 0.0;
   bool get isGuest => _currentUser == null || _currentUser!.id.isEmpty || _currentUser!.id == 'usr_guest' || _currentUser!.id == 'usr_demo_1';
   int get selectedTabIndex => _selectedTabIndex;
   List<int> get tabHistory => List.unmodifiable(_tabHistory);
@@ -109,6 +110,7 @@ class CartProvider with ChangeNotifier {
         _currentUser = User.fromJson(decoded);
         if (savedToken != null && savedToken.isNotEmpty) {
           ApiService.setToken(savedToken);
+          refreshWallet();
         }
         debugPrint('Persistent customer session restored: ${_currentUser?.name}');
       }
@@ -169,6 +171,7 @@ class CartProvider with ChangeNotifier {
         address: trimmed,
         role: _currentUser!.role,
         profileImage: _currentUser!.profileImage,
+        walletBalance: _currentUser!.walletBalance,
       );
       updateUser(_currentUser!);
       if (_currentUser!.id.isNotEmpty && _currentUser!.id != 'usr_guest' && _currentUser!.id != 'usr_demo_1') {
@@ -260,6 +263,32 @@ class CartProvider with ChangeNotifier {
   void goToOrders() => setTab(3);
   void goToProfile() => setTab(4);
 
+  void setWalletBalance(double balance) {
+    if (_currentUser == null) return;
+    _currentUser = User(
+      id: _currentUser!.id,
+      name: _currentUser!.name,
+      phone: _currentUser!.phone,
+      email: _currentUser!.email,
+      address: _currentUser!.address,
+      role: _currentUser!.role,
+      profileImage: _currentUser!.profileImage,
+      walletBalance: balance < 0 ? 0.0 : balance,
+    );
+    updateUser(_currentUser!);
+  }
+
+  Future<void> refreshWallet() async {
+    if (isGuest) return;
+    try {
+      final res = await ApiService.getWallet();
+      final bal = double.tryParse((res['walletBalance'] ?? 0).toString());
+      if (bal != null && _currentUser != null) {
+        setWalletBalance(bal);
+      }
+    } catch (_) {}
+  }
+
   void setUser(User user, {String? token}) {
     _currentUser = user;
     _selectedTabIndex = 0;
@@ -275,6 +304,7 @@ class CartProvider with ChangeNotifier {
       if (activeToken != null && activeToken.isNotEmpty) {
         ApiService.setToken(activeToken);
         prefs.setString(_keyToken, activeToken);
+        refreshWallet();
       }
       prefs.setStringList(_keyAddresses, _savedAddresses);
     }).catchError((e) {

@@ -5,6 +5,7 @@ import '../models.dart';
 import '../theme.dart';
 import '../cart_provider.dart';
 import '../widgets/app_image.dart';
+import '../widgets/wallet_sheet.dart';
 
 class CategoriesScreen extends StatefulWidget {
   const CategoriesScreen({super.key});
@@ -345,11 +346,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               SliverToBoxAdapter(
                 child: Container(
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFF0C8CE9), Color(0xFF0272C9)],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
+                    gradient: AppTheme.heroGradient,
                   ),
                   padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 8, 16, 14),
                   child: Column(
@@ -416,16 +413,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                           ),
                           Row(
                             children: [
-                              // Wallet Pill
+                              // Live Kirana Cash Wallet Pill
                               GestureDetector(
-                                onTap: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text("DMR Kirana's Wallet: ₹0.00"),
-                                      duration: Duration(seconds: 2),
-                                    ),
-                                  );
-                                },
+                                onTap: () => showKiranaWalletSheet(context),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   decoration: BoxDecoration(
@@ -439,11 +429,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                                       )
                                     ],
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     children: [
-                                      Icon(Icons.account_balance_wallet, size: 16, color: Color(0xFFF59E0B)),
-                                      SizedBox(width: 4),
-                                      Text('₹0', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.black)),
+                                      const Icon(Icons.account_balance_wallet_rounded, size: 16, color: AppTheme.accent),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '₹${cart.walletBalance.toStringAsFixed(0)}',
+                                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: AppTheme.textPrimary),
+                                      ),
                                     ],
                                   ),
                                 ),

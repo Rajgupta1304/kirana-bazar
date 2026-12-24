@@ -232,6 +232,30 @@ class ApiService {
     return {'valid': false, 'error': 'Unable to verify coupon right now.'};
   }
 
+  static Future<Map<String, dynamic>> getWallet() async {
+    try {
+      final res = await http.get(Uri.parse('$baseUrl/wallet'), headers: _headers).timeout(const Duration(seconds: 10));
+      if (res.statusCode == 200) {
+        final data = json.decode(res.body);
+        if (data is Map) return Map<String, dynamic>.from(data);
+      }
+    } catch (_) {}
+    return {'walletBalance': 0, 'transactions': []};
+  }
+
+  static Future<Map<String, dynamic>> topUpWallet(double amount) async {
+    try {
+      final res = await http.post(
+        Uri.parse('$baseUrl/wallet/topup'),
+        headers: _headers,
+        body: json.encode({'amount': amount}),
+      ).timeout(const Duration(seconds: 10));
+      final data = json.decode(res.body);
+      if (data is Map) return Map<String, dynamic>.from(data);
+    } catch (_) {}
+    return {'success': false, 'error': 'Network error while adding money.'};
+  }
+
   static Future<Order?> placeOrder(
     List<Map<String, dynamic>> cartItems,
     User user,
@@ -239,6 +263,7 @@ class ApiService {
     String paymentMethod, {
     String couponCode = '',
     String deliveryInstructions = '',
+    bool useWallet = false,
   }) async {
     lastOrderError = null;
     try {
@@ -253,6 +278,7 @@ class ApiService {
           'paymentMethod': paymentMethod,
           'couponCode': couponCode,
           'deliveryInstructions': deliveryInstructions,
+          'useWallet': useWallet,
           'customerDetails': {
             'name': user.name,
             'phone': user.phone,

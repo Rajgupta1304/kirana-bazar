@@ -4,9 +4,11 @@ import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import '../cart_provider.dart';
 import '../api_service.dart';
+import '../location_service.dart';
 import '../theme.dart';
 import '../models.dart';
 import '../widgets/app_image.dart';
+import '../widgets/wallet_sheet.dart';
 import 'auth_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -81,15 +83,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showMapLocationSelector(User user) {
-    String selectedLocation = user.address.isNotEmpty ? user.address : 'Sector 14, Main Market, Gurugram';
-    final customAddrCtrl = TextEditingController(text: selectedLocation);
+    final customAddrCtrl = TextEditingController(text: user.address);
     bool isSaving = false;
-
-    final presetLocations = [
-      {'title': 'Current GPS Location', 'desc': 'Main Market, Sector 14, Gurugram - 122001', 'icon': Icons.my_location, 'color': const Color(0xFF0C8CE9)},
-      {'title': 'Home', 'desc': 'Flat 402, Metro Heights, Sector 104, Gurugram', 'icon': Icons.home, 'color': const Color(0xFF0C831F)},
-      {'title': 'Work / Office', 'desc': 'Tower B, DLF Cyber City, Phase 2, Gurugram', 'icon': Icons.business, 'color': const Color(0xFF7C3AED)},
-    ];
+    bool isDetecting = false;
+    String? gpsInfo;
+    String? gpsError;
 
     showModalBottomSheet(
       context: context,
@@ -116,9 +114,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.map_outlined, color: Color(0xFF0C8CE9), size: 24),
+                      Icon(Icons.my_location_rounded, color: AppTheme.accent, size: 22),
                       SizedBox(width: 8),
-                      Text('Select on Map / GPS', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                      Text('Current Location & Address', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                     ],
                   ),
                   IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
@@ -126,83 +124,67 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 12),
 
-              // Visual Map Simulator Card
+              // Real GPS Detection Card
               Container(
-                height: 120,
                 width: double.infinity,
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: AppTheme.cardMint,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                  border: Border.all(color: const Color(0xFFA7F3D0)),
                 ),
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(24),
-                      boxShadow: [
-                        BoxShadow(color: Colors.black.withOpacity(0.12), blurRadius: 8, offset: const Offset(0, 3)),
-                      ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: isDetecting
+                            ? null
+                            : () async {
+                                setModalState(() {
+                                  isDetecting = true;
+                                  gpsError = null;
+                                  gpsInfo = null;
+                                });
+                                final result = await LocationService.fetchCurrentAddress();
+                                setModalState(() {
+                                  isDetecting = false;
+                                  if (result.success) {
+                                    customAddrCtrl.text = result.address;
+                                    gpsInfo = result.lat != null && result.lng != null
+                                        ? 'GPS Locked (${result.lat!.toStringAsFixed(4)}, ${result.lng!.toStringAsFixed(4)})'
+                                        : 'Current location detected!';
+                                  } else {
+                                    gpsError = result.error ?? 'Could not detect current location.';
+                                  }
+                                });
+                              },
+                        icon: isDetecting
+                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            : const Icon(Icons.gps_fixed_rounded, size: 18),
+                        label: Text(isDetecting ? 'Detecting GPS Location...' : 'Use Current GPS Location'),
+                      ),
                     ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.location_pin, color: Color(0xFFDC2626), size: 20),
-                        SizedBox(width: 6),
-                        Text('Selected GPS Pin Location', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Color(0xFF0F172A))),
-                      ],
-                    ),
-                  ),
+                    if (gpsInfo != null) ...[
+                      const SizedBox(height: 8),
+                      Text(gpsInfo!, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.accent)),
+                    ],
+                    if (gpsError != null) ...[
+                      const SizedBox(height: 8),
+                      Text(gpsError!, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.discountCoral)),
+                    ],
+                  ],
                 ),
               ),
 
               const SizedBox(height: 14),
-              const Text('QUICK LOCATIONS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B), letterSpacing: 0.5)),
-              const SizedBox(height: 8),
-
-              ...presetLocations.map((item) {
-                final isSelected = selectedLocation == item['desc'];
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isSelected ? const Color(0xFF0C8CE9) : Colors.grey.shade200,
-                      width: isSelected ? 1.5 : 1,
-                    ),
-                  ),
-                  child: ListTile(
-                    dense: true,
-                    onTap: () {
-                      setModalState(() {
-                        selectedLocation = item['desc'] as String;
-                        customAddrCtrl.text = selectedLocation;
-                      });
-                    },
-                    leading: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: (item['color'] as Color).withOpacity(0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(item['icon'] as IconData, color: item['color'] as Color, size: 18),
-                    ),
-                    title: Text(item['title'] as String, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                    subtitle: Text(item['desc'] as String, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-                    trailing: isSelected ? const Icon(Icons.check_circle, color: Color(0xFF0C8CE9), size: 20) : null,
-                  ),
-                );
-              }),
-
-              const SizedBox(height: 8),
               TextField(
                 controller: customAddrCtrl,
-                maxLines: 2,
+                maxLines: 3,
                 decoration: const InputDecoration(
-                  labelText: 'Selected Detailed Address',
-                  prefixIcon: Icon(Icons.edit_location_alt_outlined),
+                  labelText: 'Complete Delivery Address (Flat / House / Street / Area)',
+                  prefixIcon: Icon(Icons.edit_location_alt_outlined, color: AppTheme.accent),
                 ),
               ),
               const SizedBox(height: 16),
@@ -211,34 +193,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: isSaving ? null : () async {
-                    final addr = customAddrCtrl.text.trim();
-                    if (addr.isEmpty) return;
-                    setModalState(() => isSaving = true);
-                    final updated = await ApiService.updateUser(user.id, address: addr);
-                    if (mounted) {
-                      if (updated != null) {
-                        context.read<CartProvider>().updateUser(updated);
-                      } else {
-                        context.read<CartProvider>().updateUser(
-                          User(
-                            id: user.id,
-                            name: user.name,
-                            phone: user.phone,
-                            email: user.email,
-                            address: addr,
-                            role: user.role,
-                            profileImage: user.profileImage,
-                          ),
-                        );
-                      }
-                      context.read<CartProvider>().setDeliveryAddress(addr);
-                      Navigator.pop(ctx);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Address saved from Map!'), backgroundColor: AppTheme.accent),
-                      );
-                    }
-                  },
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          final addr = customAddrCtrl.text.trim();
+                          if (addr.isEmpty) {
+                            setModalState(() => gpsError = 'Please detect or enter your delivery address.');
+                            return;
+                          }
+                          setModalState(() => isSaving = true);
+                          context.read<CartProvider>().setDeliveryAddress(addr);
+                          if (!context.read<CartProvider>().isGuest) {
+                            final updated = await ApiService.updateUser(user.id, address: addr);
+                            if (updated != null && mounted) {
+                              context.read<CartProvider>().updateUser(updated);
+                            }
+                          }
+                          if (mounted) {
+                            Navigator.pop(ctx);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Current delivery address saved!'), backgroundColor: AppTheme.accent),
+                            );
+                          }
+                        },
                   child: isSaving
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                       : const Text('Save & Confirm Location', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -625,27 +602,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.grey.shade100),
-                            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10)],
-                          ),
-                          child: const Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(Icons.account_balance_wallet, color: AppTheme.accent, size: 20),
-                                  SizedBox(width: 8),
-                                  Text('Kirana Cash', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
-                                ],
-                              ),
-                              SizedBox(height: 8),
-                              Text('₹250', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
-                            ],
+                        child: GestureDetector(
+                          onTap: () => showKiranaWalletSheet(context),
+                          child: Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: const Color(0xFFA7F3D0)),
+                              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10)],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Icon(Icons.account_balance_wallet_rounded, color: AppTheme.accent, size: 20),
+                                        SizedBox(width: 6),
+                                        Text('Kirana Cash', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF64748B))),
+                                      ],
+                                    ),
+                                    Icon(Icons.add_circle_outline, color: AppTheme.accent, size: 16),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  '₹${context.watch<CartProvider>().walletBalance.toStringAsFixed(0)}',
+                                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                                ),
+                                const Text('Tap to add / history', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppTheme.accent)),
+                              ],
+                            ),
                           ),
                         ),
                       ),

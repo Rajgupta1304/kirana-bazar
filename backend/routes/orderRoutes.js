@@ -75,7 +75,8 @@ router.post('/', authMiddleware, async (req, res) => {
       paymentMethod = 'COD',
       storeId = 'store_1',
       couponCode = '',
-      deliveryInstructions = ''
+      deliveryInstructions = '',
+      useWallet = false
     } = req.body;
 
     const userId = req.user.id;
@@ -198,11 +199,48 @@ router.post('/', authMiddleware, async (req, res) => {
     }
 
     const deliveryFee = totalAmount >= 500 ? 0 : 15;
-    const grandTotal = Math.max(0, totalAmount - discountAmount + deliveryFee + safeTip);
+    const preWalletTotal = Math.max(0, totalAmount - discountAmount + deliveryFee + safeTip);
+    let walletUsed = 0;
+    const orderId = genOrderId();
+
+    // Atomic Kirana Cash Wallet deduction if requested
+    if (useWallet || safePayment === 'WALLET') {
+      const availableBal = Number(dbUser?.walletBalance || 0);
+      const wantToUse = Math.min(availableBal, preWalletTotal);
+      if (safePayment === 'WALLET' && availableBal < preWalletTotal) {
+        for (const d of deducted) {
+          await StoreInventory.updateOne({ storeId, productId: d.productId }, { $inc: { stock: d.quantity } });
+        }
+        return res.status(400).json({ error: `Insufficient Kirana Cash balance (₹${availableBal} available, ₹${preWalletTotal} needed).` });
+      }
+      if (wantToUse > 0) {
+        const walletTxn = {
+          id: `wtx_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+          type: 'DEBIT',
+          amount: wantToUse,
+          description: `Paid for Order #${orderId}`,
+          orderId,
+          createdAt: new Date()
+        };
+        const walletUpdated = await User.findOneAndUpdate(
+          { id: userId, walletBalance: { $gte: wantToUse } },
+          {
+            $inc: { walletBalance: -wantToUse },
+            $push: { walletTransactions: { $each: [walletTxn], $slice: -100 } }
+          },
+          { new: true }
+        );
+        if (walletUpdated) {
+          walletUsed = wantToUse;
+        }
+      }
+    }
+
+    const grandTotal = Math.max(0, preWalletTotal - walletUsed);
     const deliveryOtp = Math.floor(1000 + Math.random() * 9000).toString();
 
     const newOrderObj = {
-      id: genOrderId(),
+      id: orderId,
       userId,
       storeId,
       customerName: resolvedName,
@@ -214,10 +252,11 @@ router.post('/', authMiddleware, async (req, res) => {
       tip: safeTip,
       couponCode: appliedCouponCode,
       discountAmount,
+      walletUsed,
       deliveryInstructions: String(deliveryInstructions || '').trim().slice(0, 200),
       grandTotal,
-      paymentMethod: safePayment,
-      paymentStatus: safePayment === 'COD' ? 'COD_PENDING' : 'PENDING',
+      paymentMethod: grandTotal === 0 && walletUsed > 0 ? 'WALLET' : safePayment,
+      paymentStatus: grandTotal === 0 && walletUsed > 0 ? 'SUCCESS' : (safePayment === 'COD' ? 'COD_PENDING' : 'PENDING'),
       orderStatus: 'PLACED',
       status: 'PLACED',
       deliveryOtp,
@@ -380,6 +419,30 @@ router.patch('/:id/status', authMiddleware, async (req, res) => {
             }).catch(() => {});
           }
         }
+      }
+      if (existingOrder.walletUsed > 0 && existingOrder.userId) {
+        try {
+          const User = (await import('../models/User.js')).default;
+          await User.findOneAndUpdate(
+            { id: existingOrder.userId },
+            {
+              $inc: { walletBalance: existingOrder.walletUsed },
+              $push: {
+                walletTransactions: {
+                  $each: [{
+                    id: `wtx_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+                    type: 'CREDIT',
+                    amount: existingOrder.walletUsed,
+                    description: `Refund for cancelled Order #${existingOrder.id}`,
+                    orderId: existingOrder.id,
+                    createdAt: new Date()
+                  }],
+                  $slice: -100
+                }
+              }
+            }
+          );
+        } catch (_) {}
       }
       if (existingOrder.paymentStatus === 'SUCCESS') {
         updateFields.paymentStatus = 'REFUNDED';

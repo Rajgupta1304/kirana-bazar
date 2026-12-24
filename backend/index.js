@@ -20,6 +20,7 @@ import storeRoutes from './routes/storeRoutes.js';
 import priceRequestRoutes from './routes/priceRequestRoutes.js';
 import bannerRoutes from './routes/bannerRoutes.js';
 import couponRoutes from './routes/couponRoutes.js';
+import walletRoutes from './routes/walletRoutes.js';
 
 dotenv.config();
 
@@ -71,6 +72,7 @@ app.use('/api/stores', storeRoutes);
 app.use('/api/price-requests', priceRequestRoutes);
 app.use('/api/banners', bannerRoutes);
 app.use('/api/coupons', couponRoutes);
+app.use('/api/wallet', walletRoutes);
 
 // Customer Mobile App (Flutter Web PWA)
 const customerAppPath = path.join(__dirname, '../customer_app/build/web');

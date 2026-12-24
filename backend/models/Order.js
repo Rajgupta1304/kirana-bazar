@@ -24,6 +24,7 @@ const orderSchema = new mongoose.Schema({
   tip: { type: Number, default: 0 },
   couponCode: { type: String, default: '' },
   discountAmount: { type: Number, default: 0 },
+  walletUsed: { type: Number, default: 0 },
   deliveryInstructions: { type: String, default: '' },
   cancelReason: { type: String, default: '' },
   grandTotal: { type: Number, required: true },

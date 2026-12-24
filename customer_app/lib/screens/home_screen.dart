@@ -7,7 +7,9 @@ import '../api_service.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../cart_provider.dart';
+import '../location_service.dart';
 import '../widgets/app_image.dart';
+import '../widgets/wallet_sheet.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 class HomeScreen extends StatefulWidget {
@@ -311,6 +313,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void _showAddNewAddressDialog(BuildContext context, CartProvider cart) {
     final addrCtrl = TextEditingController(text: cart.activeAddress);
     bool isSaving = false;
+    bool isDetecting = false;
+    String? gpsStatus;
 
     showModalBottomSheet(
       context: context,
@@ -339,14 +343,52 @@ class _HomeScreenState extends State<HomeScreen> {
                   IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
                 ],
               ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: isDetecting
+                      ? null
+                      : () async {
+                          setModalState(() {
+                            isDetecting = true;
+                            gpsStatus = null;
+                          });
+                          final result = await LocationService.fetchCurrentAddress();
+                          setModalState(() {
+                            isDetecting = false;
+                            if (result.success) {
+                              addrCtrl.text = result.address;
+                              gpsStatus = 'Current GPS location detected!';
+                            } else {
+                              gpsStatus = result.error ?? 'Could not detect location.';
+                            }
+                          });
+                        },
+                  icon: isDetecting
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.accent))
+                      : const Icon(Icons.my_location_rounded, size: 18),
+                  label: Text(isDetecting ? 'Detecting GPS...' : 'Use Current Location (GPS)'),
+                ),
+              ),
+              if (gpsStatus != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  gpsStatus!,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: gpsStatus!.contains('detected') ? AppTheme.accent : AppTheme.discountCoral,
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               TextField(
                 controller: addrCtrl,
                 maxLines: 2,
-                autofocus: true,
                 decoration: InputDecoration(
-                  hintText: 'e.g. Flat 102, Metro Heights, Sector 104',
-                  prefixIcon: const Icon(Icons.location_on_outlined),
+                  hintText: 'e.g. Flat 102, Sector 14, Main Market',
+                  prefixIcon: const Icon(Icons.location_on_outlined, color: AppTheme.accent),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
@@ -360,15 +402,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     if (text.isEmpty) return;
                     setModalState(() => isSaving = true);
                     cart.setDeliveryAddress(text);
-                    final user = cart.currentUser;
-                    if (user != null) {
-                      await ApiService.updateUser(user.id, address: text);
+                    if (!cart.isGuest && cart.currentUser != null) {
+                      await ApiService.updateUser(cart.currentUser!.id, address: text);
                     }
+                    if (!mounted) return;
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Address updated successfully!'),
-                        backgroundColor: Color(0xFF0C831F),
+                        content: Text('Delivery address saved!'),
+                        backgroundColor: AppTheme.accent,
                       ),
                     );
                   },
@@ -881,15 +923,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: CustomScrollView(
                   controller: _scrollController,
                   slivers: [
-                    // Top Kirana Bazar Blue Header (Matching Blinkit UI)
+                    // Top DMR Kirana's Fresh Harvest Emerald Header
                     SliverToBoxAdapter(
                       child: Container(
                         decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [Color(0xFF0C8CE9), Color(0xFF0272C9)],
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                          ),
+                          gradient: AppTheme.heroGradient,
                         ),
                         padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 8, 16, 8),
                         child: Column(
@@ -956,16 +994,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                                 Row(
                                   children: [
-                                    // Wallet Chip
+                                    // Live Kirana Cash Wallet Chip
                                     GestureDetector(
-                                      onTap: () {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text("DMR Kirana's Wallet: ₹0.00 (No active coupons)"),
-                                            duration: Duration(seconds: 2),
-                                          ),
-                                        );
-                                      },
+                                      onTap: () => showKiranaWalletSheet(context),
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                         decoration: BoxDecoration(
@@ -979,11 +1010,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                             )
                                           ],
                                         ),
-                                        child: const Row(
+                                        child: Row(
                                           children: [
-                                            Icon(Icons.account_balance_wallet, size: 16, color: Color(0xFFF59E0B)),
-                                            SizedBox(width: 4),
-                                            Text('₹0', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.black)),
+                                            const Icon(Icons.account_balance_wallet_rounded, size: 16, color: AppTheme.accent),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              '₹${cart.walletBalance.toStringAsFixed(0)}',
+                                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: AppTheme.textPrimary),
+                                            ),
                                           ],
                                         ),
                                       ),
