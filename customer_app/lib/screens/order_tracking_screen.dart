@@ -131,7 +131,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with SingleTi
     final isOutForDelivery = currentOrder.status == 'OUT_FOR_DELIVERY';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -288,16 +288,16 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with SingleTi
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: isOutForDelivery 
-              ? [const Color(0xFF0C831F), const Color(0xFF096317)] 
-              : [const Color(0xFF0284C7), const Color(0xFF0369A1)],
+          colors: isOutForDelivery
+              ? [AppTheme.accent, AppTheme.accentDark]
+              : [AppTheme.strongSaffron, AppTheme.primary],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: (isOutForDelivery ? const Color(0xFF0C831F) : const Color(0xFF0284C7)).withOpacity(0.35),
+            color: (isOutForDelivery ? AppTheme.accent : AppTheme.strongSaffron).withOpacity(0.32),
             blurRadius: 16,
             offset: const Offset(0, 6),
           )
@@ -369,7 +369,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with SingleTi
               ),
               child: Icon(
                 isOutForDelivery ? Icons.electric_scooter : Icons.inventory_2,
-                color: isOutForDelivery ? const Color(0xFF0C831F) : const Color(0xFF0284C7),
+                color: isOutForDelivery ? AppTheme.accent : AppTheme.strongSaffron,
                 size: 32,
               ),
             ),

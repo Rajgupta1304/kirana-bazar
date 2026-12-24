@@ -35,12 +35,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const Text('Update Profile Picture', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
               ListTile(
-                leading: const Icon(Icons.camera_alt, color: Color(0xFF0C831F)),
+                leading: const Icon(Icons.camera_alt, color: AppTheme.strongSaffron),
                 title: const Text('Take Photo with Camera'),
                 onTap: () => Navigator.pop(ctx, ImageSource.camera),
               ),
               ListTile(
-                leading: const Icon(Icons.photo_library, color: Color(0xFF0C8CE9)),
+                leading: const Icon(Icons.photo_library, color: AppTheme.primaryDark),
                 title: const Text('Choose from Gallery'),
                 onTap: () => Navigator.pop(ctx, ImageSource.gallery),
               ),
@@ -355,10 +355,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Navigator.pop(ctx);
                     _showMapLocationSelector(user);
                   },
-                  icon: const Icon(Icons.my_location, color: Color(0xFF0C8CE9), size: 18),
-                  label: const Text('📍 Select Location on Map / Use GPS', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF0C8CE9))),
+                  icon: const Icon(Icons.my_location, color: AppTheme.strongSaffron, size: 18),
+                  label: const Text('📍 Select Location on Map / Use GPS', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryDark)),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFF0C8CE9), width: 1.5),
+                    side: const BorderSide(color: AppTheme.strongSaffron, width: 1.5),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
@@ -492,24 +492,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final avatarLetter = user.name.isNotEmpty ? user.name[0].toUpperCase() : 'C';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.background,
       body: CustomScrollView(
         slivers: [
-          // Profile Hero Banner
+          // Clean White + Modern Saffron Profile Header
           SliverAppBar(
-            expandedHeight: 200.0,
+            expandedHeight: 210.0,
             floating: false,
             pinned: true,
-            backgroundColor: const Color(0xFF0F172A),
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
             elevation: 0,
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
                 decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  gradient: AppTheme.heroGradient,
+                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
                 ),
                 child: SafeArea(
                   child: Column(
@@ -521,34 +519,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           GestureDetector(
                             onTap: () => _pickAndUploadProfileImage(user),
                             child: Container(
-                              width: 76,
-                              height: 76,
+                              width: 80,
+                              height: 80,
                               decoration: BoxDecoration(
-                                gradient: const LinearGradient(colors: [Color(0xFFFFD700), Color(0xFFF59E0B)]),
+                                color: Colors.white,
                                 shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 3),
+                                border: Border.all(color: Colors.white, width: 3.5),
                                 boxShadow: [
-                                  BoxShadow(color: Colors.black.withOpacity(0.25), blurRadius: 14, offset: const Offset(0, 4))
+                                  BoxShadow(color: Colors.black.withOpacity(0.18), blurRadius: 14, offset: const Offset(0, 4))
                                 ],
                               ),
                               clipBehavior: Clip.antiAlias,
                               child: user.profileImage.isNotEmpty
                                   ? AppImage(
                                       imageUrl: user.profileImage,
-                                      width: 76,
-                                      height: 76,
+                                      width: 80,
+                                      height: 80,
                                       fit: BoxFit.cover,
                                       errorWidget: Center(
                                         child: Text(
                                           avatarLetter,
-                                          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                                          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: AppTheme.primaryDark),
                                         ),
                                       ),
                                     )
                                   : Center(
                                       child: Text(
                                         avatarLetter,
-                                        style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                                        style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: AppTheme.primaryDark),
                                       ),
                                     ),
                             ),
@@ -561,11 +559,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               child: Container(
                                 padding: const EdgeInsets.all(6),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0C8CE9),
+                                  color: AppTheme.accent,
                                   shape: BoxShape.circle,
                                   border: Border.all(color: Colors.white, width: 2),
                                   boxShadow: [
-                                    BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 4),
+                                    BoxShadow(color: Colors.black.withOpacity(0.22), blurRadius: 4),
                                   ],
                                 ),
                                 child: const Icon(Icons.camera_alt, color: Colors.white, size: 14),
@@ -577,12 +575,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 10),
                       Text(
                         user.name,
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
+                        style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.3),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        user.phone.isNotEmpty ? user.phone : (user.email.isNotEmpty ? user.email : 'Customer Account'),
-                        style: TextStyle(color: Colors.white.withOpacity(0.75), fontSize: 13, fontWeight: FontWeight.w500),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          user.phone.isNotEmpty ? user.phone : (user.email.isNotEmpty ? user.email : 'Customer Account'),
+                          style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ],
                   ),
@@ -646,25 +651,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: Colors.grey.shade100),
-                              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10)],
-                            ),
-                            child: const Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(Icons.receipt_long, color: Color(0xFF3B82F6), size: 20),
-                                    SizedBox(width: 8),
-                                    Text('Orders', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
-                                  ],
-                                ),
-                                SizedBox(height: 8),
-                                Text('View Live ➔', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF3B82F6))),
-                              ],
-                            ),
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: AppTheme.saffronBorder),
+                                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10)],
+                              ),
+                              child: const Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Icon(Icons.receipt_long_rounded, color: AppTheme.strongSaffron, size: 20),
+                                      SizedBox(width: 8),
+                                      Text('Orders', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textSecondary)),
+                                    ],
+                                  ),
+                                  SizedBox(height: 10),
+                                  Text('View Live ➔', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppTheme.primaryDark)),
+                                  SizedBox(height: 2),
+                                  Text('Track & reorder', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppTheme.textSecondary)),
+                                ],
+                              ),
                           ),
                         ),
                       ),
@@ -672,7 +679,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
 
                   const SizedBox(height: 24),
-                  const Text('Account Settings', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                  const Text('Account Settings', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppTheme.textPrimary)),
                   const SizedBox(height: 12),
 
                   _buildMenuItem(
@@ -761,22 +768,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.grey.shade100),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.015), blurRadius: 8)],
+        border: Border.all(color: AppTheme.border),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 8)],
       ),
       child: ListTile(
         onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         leading: Container(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(12)),
-          child: Icon(icon, color: const Color(0xFF0F172A), size: 20),
+          decoration: BoxDecoration(color: AppTheme.saffronSoft, borderRadius: BorderRadius.circular(12)),
+          child: Icon(icon, color: AppTheme.strongSaffron, size: 20),
         ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A))),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppTheme.textPrimary)),
         subtitle: subtitle != null
-            ? Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)))
+            ? Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary))
             : null,
-        trailing: const Icon(Icons.chevron_right, size: 20, color: Color(0xFF94A3B8)),
+        trailing: const Icon(Icons.chevron_right, size: 20, color: AppTheme.primaryDark),
       ),
     );
   }

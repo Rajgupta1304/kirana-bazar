@@ -209,11 +209,11 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 const Row(
                   children: [
-                    Icon(Icons.location_on, color: Color(0xFF0C8CE9), size: 24),
+                    Icon(Icons.location_on, color: AppTheme.strongSaffron, size: 24),
                     SizedBox(width: 8),
                     Text(
                       'Select Delivery Location',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
                     ),
                   ],
                 ),
@@ -234,10 +234,10 @@ class _HomeScreenState extends State<HomeScreen> {
               return Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
+                  color: isSelected ? AppTheme.saffronSoft : Colors.white,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSelected ? const Color(0xFF0C8CE9) : Colors.grey.shade200,
+                    color: isSelected ? AppTheme.strongSaffron : Colors.grey.shade200,
                     width: isSelected ? 1.5 : 1,
                   ),
                 ),
@@ -259,14 +259,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: isSelected ? const Color(0xFF0C8CE9).withOpacity(0.15) : Colors.grey.shade100,
+                      color: isSelected ? AppTheme.strongSaffron.withOpacity(0.14) : Colors.grey.shade100,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       addr.toLowerCase().contains('office') || addr.toLowerCase().contains('park') || addr.toLowerCase().contains('work')
                           ? Icons.business
                           : Icons.home,
-                      color: isSelected ? const Color(0xFF0C8CE9) : Colors.grey.shade700,
+                      color: isSelected ? AppTheme.strongSaffron : Colors.grey.shade700,
                       size: 20,
                     ),
                   ),
@@ -275,11 +275,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                      color: isSelected ? const Color(0xFF0C8CE9) : const Color(0xFF1E293B),
+                      color: isSelected ? AppTheme.primaryDark : AppTheme.textPrimary,
                     ),
                   ),
                   trailing: isSelected
-                      ? const Icon(Icons.check_circle, color: Color(0xFF0C8CE9), size: 22)
+                      ? const Icon(Icons.check_circle, color: AppTheme.strongSaffron, size: 22)
                       : null,
                 ),
               );
@@ -293,13 +293,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   Navigator.pop(ctx);
                   _showAddNewAddressDialog(context, cart);
                 },
-                icon: const Icon(Icons.add_location_alt_outlined, color: Color(0xFF0C8CE9)),
+                icon: const Icon(Icons.add_location_alt_outlined, color: AppTheme.strongSaffron),
                 label: const Text(
                   '+ Add or Edit Address',
-                  style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF0C8CE9), fontSize: 14),
+                  style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.primaryDark, fontSize: 14),
                 ),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFF0C8CE9), width: 1.5),
+                  side: const BorderSide(color: AppTheme.strongSaffron, width: 1.5),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
@@ -415,7 +415,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0C8CE9),
+                    backgroundColor: AppTheme.strongSaffron,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -551,15 +551,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: const BoxDecoration(
-                        color: Color(0xFFEFF6FF),
+                        color: AppTheme.saffronSoft,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.camera_alt, color: Color(0xFF0C8CE9), size: 24),
+                      child: const Icon(Icons.camera_alt, color: AppTheme.strongSaffron, size: 24),
                     ),
                     const SizedBox(width: 10),
                     const Text(
                       'Visual Product Search',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
                     ),
                   ],
                 ),
@@ -602,7 +602,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           icon: const Icon(Icons.photo_camera, color: Colors.white),
                           label: const Text('Take Photo', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF0C8CE9),
+                            backgroundColor: AppTheme.strongSaffron,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                           ),
@@ -623,10 +623,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               await performSearch('Groceries');
                             }
                           },
-                          icon: const Icon(Icons.photo_library, color: Color(0xFF0C8CE9)),
-                          label: const Text('Upload Photo', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF0C8CE9))),
+                          icon: const Icon(Icons.photo_library, color: AppTheme.strongSaffron),
+                          label: const Text('Upload Photo', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.primaryDark)),
                           style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: Color(0xFF0C8CE9), width: 1.5),
+                            side: const BorderSide(color: AppTheme.strongSaffron, width: 1.5),
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                           ),
@@ -726,7 +726,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           fit: BoxFit.cover,
                           width: double.infinity,
                           errorWidget: Container(
-                            color: const Color(0xFF0284C7),
+                            decoration: const BoxDecoration(gradient: AppTheme.heroGradient),
                             child: const Icon(Icons.campaign, color: Colors.white, size: 40),
                           ),
                         ),
@@ -812,7 +812,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   width: isSelected ? 16 : 6,
                   height: 6,
                   decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFF0C8CE9) : Colors.grey.shade300,
+                    color: isSelected ? AppTheme.strongSaffron : Colors.grey.shade300,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 );
@@ -856,16 +856,16 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.background,
       bottomSheet: cart.totalItems > 0
           ? Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: AppTheme.blinkitGreen,
+                gradient: AppTheme.heroGradient,
                 boxShadow: [
                   BoxShadow(
-                    color: AppTheme.blinkitGreen.withOpacity(0.35),
-                    blurRadius: 15,
+                    color: AppTheme.strongSaffron.withOpacity(0.32),
+                    blurRadius: 16,
                     offset: const Offset(0, -4),
                   )
                 ],
@@ -880,7 +880,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Text(
                           '${cart.totalItems} ITEM${cart.totalItems == 1 ? '' : 'S'} • ₹${cart.totalAmount.toStringAsFixed(0)}',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13.5),
                         ),
                         const Text(
                           'Extra charges may apply at checkout',
@@ -894,16 +894,16 @@ class _HomeScreenState extends State<HomeScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Row(
                           children: [
                             Text(
                               'View Cart',
-                              style: TextStyle(color: AppTheme.blinkitGreen, fontWeight: FontWeight.w900, fontSize: 13),
+                              style: TextStyle(color: AppTheme.primaryDark, fontWeight: FontWeight.w900, fontSize: 13),
                             ),
                             SizedBox(width: 4),
-                            Icon(Icons.arrow_forward, size: 14, color: AppTheme.blinkitGreen),
+                            Icon(Icons.arrow_forward, size: 14, color: AppTheme.strongSaffron),
                           ],
                         ),
                       ),
@@ -916,20 +916,21 @@ class _HomeScreenState extends State<HomeScreen> {
       body: SafeArea(
         top: false,
         child: isLoading 
-            ? const Center(child: CircularProgressIndicator(color: AppTheme.blinkitGreen))
+            ? const Center(child: CircularProgressIndicator(color: AppTheme.strongSaffron))
             : RefreshIndicator(
-                color: AppTheme.blinkitGreen,
+                color: AppTheme.strongSaffron,
                 onRefresh: loadData,
                 child: CustomScrollView(
                   controller: _scrollController,
                   slivers: [
-                    // Top DMR Kirana's Fresh Harvest Emerald Header
+                    // Clean White Header with Saffron & Fresh Green Accents (matching reference UI)
                     SliverToBoxAdapter(
                       child: Container(
                         decoration: const BoxDecoration(
-                          gradient: AppTheme.heroGradient,
+                          color: Colors.white,
+                          border: Border(bottom: BorderSide(color: AppTheme.border, width: 1)),
                         ),
-                        padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 8, 16, 8),
+                        padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 10, 16, 12),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -941,35 +942,58 @@ class _HomeScreenState extends State<HomeScreen> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
-                                        "DMR Kirana's in",
-                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white70),
+                                      Row(
+                                        children: [
+                                          const Text(
+                                            "DMR Kirana's",
+                                            style: TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.w900,
+                                              color: AppTheme.textPrimary,
+                                              letterSpacing: -0.4,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                            decoration: BoxDecoration(
+                                              color: AppTheme.cardMint,
+                                              borderRadius: BorderRadius.circular(20),
+                                              border: Border.all(color: const Color(0xFFBBF7D0)),
+                                            ),
+                                            child: const Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(Icons.bolt_rounded, color: AppTheme.accent, size: 12),
+                                                SizedBox(width: 2),
+                                                Text(
+                                                  '8 mins',
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w900,
+                                                    color: AppTheme.accent,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      const Text(
-                                        '8 mins',
-                                        style: TextStyle(
-                                          fontSize: 24,
-                                          fontWeight: FontWeight.w900,
-                                          color: Colors.white,
-                                          letterSpacing: -0.5,
-                                          height: 1.1,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 3),
+                                      const SizedBox(height: 5),
                                       GestureDetector(
                                         onTap: () => _showAddressSelectorSheet(context, cart),
                                         behavior: HitTestBehavior.opaque,
                                         child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                                           decoration: BoxDecoration(
-                                            color: Colors.white.withOpacity(0.18),
+                                            color: AppTheme.saffronSoft,
                                             borderRadius: BorderRadius.circular(16),
-                                            border: Border.all(color: Colors.white.withOpacity(0.35)),
+                                            border: Border.all(color: AppTheme.saffronBorder),
                                           ),
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              const Icon(Icons.location_on, color: Colors.white, size: 13),
+                                              const Icon(Icons.location_on_rounded, color: AppTheme.strongSaffron, size: 14),
                                               const SizedBox(width: 4),
                                               Flexible(
                                                 child: Text(
@@ -977,14 +1001,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   style: const TextStyle(
                                                     fontSize: 11.5,
                                                     fontWeight: FontWeight.w700,
-                                                    color: Colors.white,
+                                                    color: AppTheme.textPrimary,
                                                   ),
                                                   maxLines: 1,
                                                   overflow: TextOverflow.ellipsis,
                                                 ),
                                               ),
                                               const SizedBox(width: 2),
-                                              const Icon(Icons.arrow_drop_down, color: Colors.white, size: 18),
+                                              const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.primaryDark, size: 16),
                                             ],
                                           ),
                                         ),
@@ -992,6 +1016,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ],
                                   ),
                                 ),
+                                const SizedBox(width: 8),
                                 Row(
                                   children: [
                                     // Live Kirana Cash Wallet Chip
@@ -1000,19 +1025,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                         decoration: BoxDecoration(
-                                          color: Colors.white,
+                                          color: AppTheme.cardMint,
                                           borderRadius: BorderRadius.circular(20),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: Colors.black.withOpacity(0.08),
-                                              blurRadius: 8,
-                                              offset: const Offset(0, 2),
-                                            )
-                                          ],
+                                          border: Border.all(color: const Color(0xFFBBF7D0)),
                                         ),
                                         child: Row(
                                           children: [
-                                            const Icon(Icons.account_balance_wallet_rounded, size: 16, color: AppTheme.primaryDark),
+                                            const Icon(Icons.account_balance_wallet_rounded, size: 15, color: AppTheme.accent),
                                             const SizedBox(width: 4),
                                             Text(
                                               '₹${cart.walletBalance.toStringAsFixed(0)}',
@@ -1023,16 +1042,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ),
                                     ),
                                     const SizedBox(width: 8),
-                                    // Profile Circle Avatar
+                                    // Profile Circle Avatar with Saffron Ring
                                     GestureDetector(
                                       onTap: () => cart.goToProfile(),
                                       child: Container(
                                         width: 38,
                                         height: 38,
                                         decoration: BoxDecoration(
-                                          color: Colors.black.withOpacity(0.25),
+                                          color: AppTheme.saffronSoft,
                                           shape: BoxShape.circle,
-                                          border: Border.all(color: Colors.white38, width: 1.5),
+                                          border: Border.all(color: AppTheme.strongSaffron, width: 1.8),
                                         ),
                                         clipBehavior: Clip.antiAlias,
                                         child: cart.currentUser != null && cart.currentUser!.profileImage.isNotEmpty
@@ -1041,9 +1060,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 width: 38,
                                                 height: 38,
                                                 fit: BoxFit.cover,
-                                                errorWidget: const Icon(Icons.person, color: Colors.white, size: 22),
+                                                errorWidget: const Icon(Icons.person_rounded, color: AppTheme.strongSaffron, size: 22),
                                               )
-                                            : const Icon(Icons.person, color: Colors.white, size: 22),
+                                            : const Icon(Icons.person_rounded, color: AppTheme.strongSaffron, size: 22),
                                       ),
                                     ),
                                   ],
@@ -1053,75 +1072,70 @@ class _HomeScreenState extends State<HomeScreen> {
 
                             const SizedBox(height: 12),
 
-                            // 3-Method Search Bar: Text, Voice, and Visual Image Search
+                            // 3-Method Search Bar: Clean Rounded Pill with Saffron Accents
                             Container(
-                              height: 48,
+                              height: 46,
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: AppTheme.background,
                                 borderRadius: BorderRadius.circular(14),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.08),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ],
+                                border: Border.all(color: AppTheme.saffronBorder, width: 1.2),
                               ),
                               child: Row(
                                 children: [
                                   const Padding(
                                     padding: EdgeInsets.only(left: 12, right: 8),
-                                    child: Icon(Icons.search, color: Colors.black87, size: 22),
+                                    child: Icon(Icons.search_rounded, color: AppTheme.strongSaffron, size: 22),
                                   ),
                                   Expanded(
                                     child: TextField(
                                       controller: _searchController,
                                       onChanged: (val) => setState(() => searchQuery = val),
+                                      style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13.5, fontWeight: FontWeight.w600),
                                       decoration: const InputDecoration(
                                         hintText: 'Search "milk", "tea", "dal", "chips"...',
-                                        hintStyle: TextStyle(color: Colors.black45, fontSize: 13, fontWeight: FontWeight.w500),
+                                        hintStyle: TextStyle(color: AppTheme.textSecondary, fontSize: 13, fontWeight: FontWeight.w500),
                                         border: InputBorder.none,
+                                        enabledBorder: InputBorder.none,
+                                        focusedBorder: InputBorder.none,
+                                        filled: false,
                                         isDense: true,
-                                        contentPadding: EdgeInsets.symmetric(vertical: 12),
+                                        contentPadding: EdgeInsets.symmetric(vertical: 11),
                                       ),
                                     ),
                                   ),
                                   if (searchQuery.isNotEmpty)
                                     IconButton(
-                                      icon: const Icon(Icons.close, color: Colors.black54, size: 20),
+                                      icon: const Icon(Icons.close, color: AppTheme.textSecondary, size: 19),
                                       onPressed: () {
                                         _searchController.clear();
                                         setState(() => searchQuery = '');
                                       },
                                     ),
-                                  // Method B: Voice Search
                                   IconButton(
-                                    icon: const Icon(Icons.mic, color: Color(0xFFEF4444), size: 22),
+                                    icon: const Icon(Icons.mic_rounded, color: AppTheme.strongSaffron, size: 21),
                                     tooltip: 'Voice Search',
                                     onPressed: () => _openVoiceSearchModal(context),
                                   ),
-                                  // Method C: Image / Camera Visual Search
                                   IconButton(
-                                    icon: const Icon(Icons.camera_alt, color: Color(0xFF0C8CE9), size: 22),
+                                    icon: const Icon(Icons.camera_alt_outlined, color: AppTheme.primaryDark, size: 21),
                                     tooltip: 'Photo / Visual Search',
                                     onPressed: () => _openImageSearchModal(context),
                                   ),
-                                  const SizedBox(width: 4),
+                                  const SizedBox(width: 2),
                                 ],
                               ),
                             ),
 
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 12),
 
-                            // Dynamic Circular Category Buttons (Synced across app & with Categories tab)
+                            // Modern Pill Category Tabs (Selected = Solid Saffron, Unselected = Clean White)
                             SizedBox(
-                              height: 74,
+                              height: 40,
                               child: Builder(
                                 builder: (context) {
                                   final displayCategories = cart.categories.isNotEmpty ? cart.categories : categories;
                                   return ListView(
                                     scrollDirection: Axis.horizontal,
-                                    padding: const EdgeInsets.symmetric(horizontal: 4),
                                     children: [
                                       _HeaderCircleCategoryItem(
                                         icon: Icons.shopping_bag_outlined,
@@ -1234,9 +1248,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Container(
                               height: 38,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFE0F2FE),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: const Color(0xFFBAE6FD)),
+                                color: AppTheme.saffronSoft,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: AppTheme.saffronBorder),
                               ),
                               padding: const EdgeInsets.symmetric(horizontal: 14),
                               child: const Row(
@@ -1247,13 +1261,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                   Text(
                                     'See all categories',
                                     style: TextStyle(
-                                      color: Color(0xFF0369A1),
+                                      color: AppTheme.primaryDark,
                                       fontWeight: FontWeight.w800,
-                                      fontSize: 12,
+                                      fontSize: 12.5,
                                     ),
                                   ),
                                   SizedBox(width: 4),
-                                  Icon(Icons.chevron_right, color: Color(0xFF0369A1), size: 16),
+                                  Icon(Icons.chevron_right, color: AppTheme.strongSaffron, size: 17),
                                 ],
                               ),
                             ),
@@ -1419,46 +1433,43 @@ class _HeaderCircleCategoryItem extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 7),
-        child: Column(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        margin: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? AppTheme.strongSaffron : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? AppTheme.strongSaffron : AppTheme.border,
+            width: 1.2,
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: AppTheme.strongSaffron.withOpacity(0.28),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  )
+                ]
+              : null,
+        ),
+        child: Row(
           mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: isSelected ? Colors.white : Colors.white.withOpacity(0.24),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isSelected ? Colors.white : Colors.white.withOpacity(0.38),
-                  width: 1.5,
-                ),
-                boxShadow: isSelected
-                    ? [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.18),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        )
-                      ]
-                    : null,
-              ),
-              child: Icon(
-                icon,
-                size: 22,
-                color: isSelected ? const Color(0xFF0C8CE9) : Colors.white,
-              ),
+            Icon(
+              icon,
+              size: 16,
+              color: isSelected ? Colors.white : AppTheme.primaryDark,
             ),
-            const SizedBox(height: 5),
+            const SizedBox(width: 6),
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-                color: Colors.white,
-                letterSpacing: -0.2,
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
+                color: isSelected ? Colors.white : AppTheme.textPrimary,
+                letterSpacing: -0.1,
               ),
             ),
           ],
@@ -1554,7 +1565,7 @@ class _FrequentCard extends StatelessWidget {
               ),
               child: Text(
                 extraCount,
-                style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
+                style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: AppTheme.primaryDark),
               ),
             ),
             const SizedBox(height: 3),
@@ -1914,23 +1925,47 @@ class _ProductCard extends StatelessWidget {
                   Positioned(
                     top: 8,
                     left: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: product.stock > 0 ? AppTheme.blinkitGreen : const Color(0xFFDC2626),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(product.stock > 0 ? Icons.timer : Icons.block, size: 10, color: Colors.white),
-                          const SizedBox(width: 4),
-                          Text(
-                            product.stock > 0 ? '8 MINS' : 'OUT OF STOCK',
-                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: product.stock <= 0
+                        ? Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppTheme.discountCoral,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Row(
+                              children: [
+                                Icon(Icons.block, size: 10, color: Colors.white),
+                                SizedBox(width: 4),
+                                Text('OUT OF STOCK', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                              ],
+                            ),
+                          )
+                        : product.mrp > product.price
+                            ? Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.discountCoral,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  '${(((product.mrp - product.price) / product.mrp) * 100).round()}% OFF',
+                                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
+                                ),
+                              )
+                            : Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.accent,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Row(
+                                  children: [
+                                    Icon(Icons.bolt, size: 10, color: Colors.white),
+                                    SizedBox(width: 2),
+                                    Text('8 MINS', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                                  ],
+                                ),
+                              ),
                   ),
                   if (product.isAnimation)
                     Positioned(
@@ -2038,9 +2073,15 @@ class _AddToCartButton extends StatelessWidget {
           return Container(
             height: 34,
             decoration: BoxDecoration(
-              color: AppTheme.blinkitGreen.withOpacity(0.12),
-              border: Border.all(color: AppTheme.blinkitGreen, width: 1.5),
+              color: AppTheme.strongSaffron,
               borderRadius: BorderRadius.circular(10),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.strongSaffron.withOpacity(0.28),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Row(
               children: [
@@ -2048,15 +2089,15 @@ class _AddToCartButton extends StatelessWidget {
                   onTap: () => cart.remove(product),
                   child: const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 7),
-                    child: Icon(Icons.remove, size: 15, color: AppTheme.blinkitGreen),
+                    child: Icon(Icons.remove, size: 15, color: Colors.white),
                   ),
                 ),
-                Text('$inCart', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: AppTheme.blinkitGreen)),
+                Text('$inCart', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.white)),
                 GestureDetector(
                   onTap: () => cart.add(product),
                   child: const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 7),
-                    child: Icon(Icons.add, size: 15, color: AppTheme.blinkitGreen),
+                    child: Icon(Icons.add, size: 15, color: Colors.white),
                   ),
                 ),
               ],
@@ -2081,7 +2122,7 @@ class _AddToCartButton extends StatelessWidget {
         }
         return SizedBox(
           height: 34,
-          child: OutlinedButton(
+          child: ElevatedButton(
             onPressed: () {
               if (cart.items.isNotEmpty && cart.items.first.product.storeId != product.storeId) {
                 showDialog(
@@ -2093,7 +2134,7 @@ class _AddToCartButton extends StatelessWidget {
                     actions: [
                       TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel', style: TextStyle(color: Colors.grey))),
                       ElevatedButton(
-                        style: ElevatedButton.styleFrom(backgroundColor: AppTheme.blinkitGreen, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+                        style: ElevatedButton.styleFrom(backgroundColor: AppTheme.strongSaffron, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
                         onPressed: () {
                           cart.clear();
                           cart.add(product);
@@ -2108,14 +2149,21 @@ class _AddToCartButton extends StatelessWidget {
                 cart.add(product);
               }
             },
-            style: OutlinedButton.styleFrom(
-              backgroundColor: AppTheme.cardYellow,
-              foregroundColor: AppTheme.primaryDark,
-              side: const BorderSide(color: AppTheme.primary, width: 1.5),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.strongSaffron,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            child: const Text('ADD', style: TextStyle(color: AppTheme.primaryDark, fontWeight: FontWeight.w900, fontSize: 12)),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.add_rounded, size: 15, color: Colors.white),
+                SizedBox(width: 2),
+                Text('ADD', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)),
+              ],
+            ),
           ),
         );
       },
@@ -2438,7 +2486,7 @@ class _VoiceSearchBottomSheetState extends State<_VoiceSearchBottomSheet>
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.record_voice_over, size: 20, color: Color(0xFF0C8CE9)),
+                    const Icon(Icons.record_voice_over, size: 20, color: AppTheme.strongSaffron),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -2446,12 +2494,12 @@ class _VoiceSearchBottomSheetState extends State<_VoiceSearchBottomSheet>
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
+                          color: AppTheme.textPrimary,
                         ),
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.arrow_forward, color: Color(0xFF0C8CE9)),
+                      icon: const Icon(Icons.arrow_forward, color: AppTheme.strongSaffron),
                       onPressed: () => _submitSearch(_recognizedWords),
                     ),
                   ],
@@ -2466,7 +2514,7 @@ class _VoiceSearchBottomSheetState extends State<_VoiceSearchBottomSheet>
                   icon: const Icon(Icons.search, size: 18),
                   label: Text('Search for "$_recognizedWords"'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0C8CE9),
+                    backgroundColor: AppTheme.strongSaffron,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),

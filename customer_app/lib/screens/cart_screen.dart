@@ -96,8 +96,8 @@ class _CartScreenState extends State<CartScreen> {
               ElevatedButton(
                 onPressed: () => cart.goToHome(),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primary,
-                  foregroundColor: Colors.black87,
+                  backgroundColor: AppTheme.strongSaffron,
+                  foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 child: const Text('Explore Products', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -192,7 +192,7 @@ class _CartScreenState extends State<CartScreen> {
                       ),
                       Container(
                         decoration: BoxDecoration(
-                          color: AppTheme.primary,
+                          color: AppTheme.strongSaffron,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
@@ -326,12 +326,12 @@ class _CartScreenState extends State<CartScreen> {
                           spacing: 8,
                           children: [0.0, 10.0, 20.0, 30.0].map((amt) {
                             final selected = _tip == amt;
-                            return ChoiceChip(
-                              label: Text(amt == 0 ? 'No Tip' : '₹${amt.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: selected ? Colors.white : Colors.black87)),
-                              selected: selected,
-                              selectedColor: AppTheme.accent,
-                              onSelected: (_) => setState(() => _tip = amt),
-                            );
+                              return ChoiceChip(
+                                label: Text(amt == 0 ? 'No Tip' : '₹${amt.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: selected ? Colors.white : AppTheme.textPrimary)),
+                                selected: selected,
+                                selectedColor: AppTheme.strongSaffron,
+                                onSelected: (_) => setState(() => _tip = amt),
+                              );
                           }).toList(),
                         ),
                         const SizedBox(height: 12),
@@ -603,7 +603,7 @@ class _CartScreenState extends State<CartScreen> {
                                   cart.goToOrders();
                                 },
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.secondary,
+                                  backgroundColor: AppTheme.strongSaffron,
                                   foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                 ),

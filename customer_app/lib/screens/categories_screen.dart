@@ -247,7 +247,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0C8CE9),
+                    backgroundColor: AppTheme.strongSaffron,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -278,15 +278,15 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     final otherCategories = filteredCategories.where((c) => c.section != 'Grocery & Kitchen' && c.section != 'Snacks & Drinks').toList();
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppTheme.background,
       bottomSheet: cart.totalItems > 0
           ? Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: AppTheme.blinkitGreen,
+                gradient: AppTheme.heroGradient,
                 boxShadow: [
                   BoxShadow(
-                    color: AppTheme.blinkitGreen.withOpacity(0.35),
+                    color: AppTheme.strongSaffron.withOpacity(0.32),
                     blurRadius: 15,
                     offset: const Offset(0, -4),
                   )
@@ -302,7 +302,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                       children: [
                         Text(
                           '${cart.totalItems} ITEM${cart.totalItems == 1 ? '' : 'S'} • ₹${cart.totalAmount.toStringAsFixed(0)}',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13.5),
                         ),
                         const Text(
                           'Extra charges may apply at checkout',
@@ -316,16 +316,16 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Row(
                           children: [
                             Text(
                               'View Cart',
-                              style: TextStyle(color: AppTheme.blinkitGreen, fontWeight: FontWeight.w900, fontSize: 13),
+                              style: TextStyle(color: AppTheme.primaryDark, fontWeight: FontWeight.w900, fontSize: 13),
                             ),
                             SizedBox(width: 4),
-                            Icon(Icons.arrow_forward, size: 14, color: AppTheme.blinkitGreen),
+                            Icon(Icons.arrow_forward, size: 14, color: AppTheme.strongSaffron),
                           ],
                         ),
                       ),
@@ -338,21 +338,22 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       body: SafeArea(
         top: false,
         child: RefreshIndicator(
-          color: AppTheme.blinkitGreen,
+          color: AppTheme.strongSaffron,
           onRefresh: loadCategories,
           child: CustomScrollView(
             slivers: [
-              // Top Kirana Bazar Header
+              // Clean White Header with Saffron & Fresh Green Accents
               SliverToBoxAdapter(
                 child: Container(
                   decoration: const BoxDecoration(
-                    gradient: AppTheme.heroGradient,
+                    color: Colors.white,
+                    border: Border(bottom: BorderSide(color: AppTheme.border, width: 1)),
                   ),
-                  padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 8, 16, 14),
+                  padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 10, 16, 14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Top Row: Kirana Bazar in 8 mins & Wallet / Profile
+                      // Top Row: DMR Kirana's & Wallet / Profile
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -360,35 +361,51 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  "DMR Kirana's in",
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white70),
+                                Row(
+                                  children: [
+                                    const Text(
+                                      "DMR Kirana's",
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w900,
+                                        color: AppTheme.textPrimary,
+                                        letterSpacing: -0.4,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.cardMint,
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(color: const Color(0xFFBBF7D0)),
+                                      ),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.bolt_rounded, color: AppTheme.accent, size: 12),
+                                          SizedBox(width: 2),
+                                          Text('8 mins', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: AppTheme.accent)),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const Text(
-                                  '8 mins',
-                                  style: TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.white,
-                                    letterSpacing: -0.5,
-                                    height: 1.1,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
+                                const SizedBox(height: 5),
                                 GestureDetector(
                                   onTap: () => _showAddressSelectorSheet(context, cart),
                                   behavior: HitTestBehavior.opaque,
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.18),
+                                      color: AppTheme.saffronSoft,
                                       borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(color: Colors.white.withOpacity(0.35)),
+                                      border: Border.all(color: AppTheme.saffronBorder),
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        const Icon(Icons.location_on, color: Colors.white, size: 13),
+                                        const Icon(Icons.location_on_rounded, color: AppTheme.strongSaffron, size: 14),
                                         const SizedBox(width: 4),
                                         Flexible(
                                           child: Text(
@@ -396,14 +413,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                                             style: const TextStyle(
                                               fontSize: 11.5,
                                               fontWeight: FontWeight.w700,
-                                              color: Colors.white,
+                                              color: AppTheme.textPrimary,
                                             ),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
                                         const SizedBox(width: 2),
-                                        const Icon(Icons.arrow_drop_down, color: Colors.white, size: 18),
+                                        const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.primaryDark, size: 16),
                                       ],
                                     ),
                                   ),
@@ -419,19 +436,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: AppTheme.cardMint,
                                     borderRadius: BorderRadius.circular(20),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withOpacity(0.08),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 2),
-                                      )
-                                    ],
+                                    border: Border.all(color: const Color(0xFFBBF7D0)),
                                   ),
                                   child: Row(
                                     children: [
-                                      const Icon(Icons.account_balance_wallet_rounded, size: 16, color: AppTheme.primaryDark),
+                                      const Icon(Icons.account_balance_wallet_rounded, size: 15, color: AppTheme.accent),
                                       const SizedBox(width: 4),
                                       Text(
                                         '₹${cart.walletBalance.toStringAsFixed(0)}',
@@ -449,9 +460,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                                   width: 38,
                                   height: 38,
                                   decoration: BoxDecoration(
-                                    color: Colors.black.withOpacity(0.25),
+                                    color: AppTheme.saffronSoft,
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white38, width: 1.5),
+                                    border: Border.all(color: AppTheme.strongSaffron, width: 1.8),
                                   ),
                                   clipBehavior: Clip.antiAlias,
                                   child: cart.currentUser != null && cart.currentUser!.profileImage.isNotEmpty
@@ -460,9 +471,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                                           width: 38,
                                           height: 38,
                                           fit: BoxFit.cover,
-                                          errorWidget: const Icon(Icons.person, color: Colors.white, size: 22),
+                                          errorWidget: const Icon(Icons.person_rounded, color: AppTheme.strongSaffron, size: 22),
                                         )
-                                      : const Icon(Icons.person, color: Colors.white, size: 22),
+                                      : const Icon(Icons.person_rounded, color: AppTheme.strongSaffron, size: 22),
                                 ),
                               ),
                             ],
@@ -474,38 +485,34 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
                       // Search Bar
                       Container(
-                        height: 48,
+                        height: 46,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AppTheme.background,
                           borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.06),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
+                          border: Border.all(color: AppTheme.saffronBorder, width: 1.2),
                         ),
                         child: TextField(
                           controller: _searchController,
                           onChanged: (val) => setState(() => searchQuery = val),
+                          style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13.5, fontWeight: FontWeight.w600),
                           decoration: InputDecoration(
                             hintText: 'Search categories...',
-                            hintStyle: const TextStyle(color: Colors.black45, fontSize: 13, fontWeight: FontWeight.w500),
-                            prefixIcon: const Icon(Icons.search, color: Colors.black87, size: 22),
+                            hintStyle: const TextStyle(color: AppTheme.textSecondary, fontSize: 13, fontWeight: FontWeight.w500),
+                            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.strongSaffron, size: 22),
                             suffixIcon: searchQuery.isNotEmpty
                                 ? IconButton(
-                                    icon: const Icon(Icons.close, color: Colors.black54, size: 20),
+                                    icon: const Icon(Icons.close, color: AppTheme.textSecondary, size: 19),
                                     onPressed: () {
                                       _searchController.clear();
                                       setState(() => searchQuery = '');
                                     },
                                   )
-                                : const Icon(Icons.mic_none, color: Colors.black87, size: 22),
+                                : const Icon(Icons.mic_none_rounded, color: AppTheme.strongSaffron, size: 21),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                            filled: false,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 11),
                           ),
                         ),
                       ),

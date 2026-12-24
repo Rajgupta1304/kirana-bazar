@@ -102,7 +102,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final user = context.watch<CartProvider>().currentUser;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -112,10 +112,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
             Container(
               padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
-                color: AppTheme.primary.withOpacity(0.2),
+                color: AppTheme.saffronSoft,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.receipt_long_rounded, color: Colors.black87, size: 20),
+              child: const Icon(Icons.receipt_long_rounded, color: AppTheme.strongSaffron, size: 20),
             ),
             const SizedBox(width: 10),
             const Column(
@@ -224,8 +224,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primary,
-                    foregroundColor: Colors.black87,
+                    backgroundColor: AppTheme.strongSaffron,
+                    foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     elevation: 0,
                   ),
@@ -349,8 +349,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         ElevatedButton(
                           onPressed: () => context.read<CartProvider>().goToHome(),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primary,
-                            foregroundColor: Colors.black87,
+                            backgroundColor: AppTheme.strongSaffron,
+                            foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                           ),
@@ -384,13 +384,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F172A) : Colors.white,
+          color: isSelected ? AppTheme.strongSaffron : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? const Color(0xFF0F172A) : Colors.grey.shade200,
+            color: isSelected ? AppTheme.strongSaffron : AppTheme.border,
           ),
           boxShadow: isSelected
-              ? [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 8, offset: const Offset(0, 3))]
+              ? [BoxShadow(color: AppTheme.strongSaffron.withOpacity(0.25), blurRadius: 8, offset: const Offset(0, 3))]
               : [],
         ),
         child: Text(
