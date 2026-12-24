@@ -14,7 +14,7 @@ class AppTheme {
   static const Color secondary = Color(0xFF1F2937); // Dark Text / Charcoal
   static const Color accent = Color(0xFF16A34A); // Fresh Green
   static const Color accentDark = Color(0xFF15803D);
-  static const Color background = Color(0xFFFFFFFF); // Crisp Clean White
+  static const Color background = Color(0xFFFFF7ED); // Warm Cream (AllBlink)
   static const Color surface = Colors.white;
   static const Color surfaceSubtle = Color(0xFFFAFAFA);
   static const Color textPrimary = Color(0xFF1F2937); // Dark Text
@@ -75,7 +75,7 @@ class AppTheme {
       ),
       scaffoldBackgroundColor: background,
       appBarTheme: const AppBarTheme(
-        backgroundColor: surface,
+        backgroundColor: background,
         foregroundColor: textPrimary,
         surfaceTintColor: Colors.transparent,
         elevation: 0,

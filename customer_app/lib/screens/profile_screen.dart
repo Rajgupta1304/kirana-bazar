@@ -148,6 +148,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   gpsInfo = null;
                                 });
                                 final result = await LocationService.fetchCurrentAddress();
+                                if (result.needsLocationSettings) {
+                                  await LocationService.openLocationSettings();
+                                } else if (result.needsAppSettings) {
+                                  await LocationService.openAppSettings();
+                                }
                                 setModalState(() {
                                   isDetecting = false;
                                   if (result.success) {
@@ -493,7 +498,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final walletBal = context.watch<CartProvider>().walletBalance;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppTheme.background,
       body: SafeArea(
         child: Column(
           children: [

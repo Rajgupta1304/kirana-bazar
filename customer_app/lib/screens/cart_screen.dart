@@ -4,6 +4,7 @@ import '../cart_provider.dart';
 import '../theme.dart';
 import '../api_service.dart';
 import '../widgets/app_image.dart';
+import '../widgets/wallet_sheet.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -365,99 +366,156 @@ class _CartScreenState extends State<CartScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Payment Method Selector + Kirana Cash Wallet Toggle
+                  // Payment Method Selector + Kirana Cash Split Wallet
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.grey.shade200),
+                      border: Border.all(color: AppTheme.borderLight),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (walletAvail > 0) ...[
-                          Container(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: AppTheme.cardMint,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0xFFA7F3D0)),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.account_balance_wallet_rounded, color: AppTheme.accent, size: 20),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const Text('Use Kirana Cash', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                                      Text('Available: ₹${walletAvail.toStringAsFixed(0)}', style: const TextStyle(fontSize: 11, color: AppTheme.accent, fontWeight: FontWeight.w700)),
-                                    ],
-                                  ),
-                                ),
-                                Switch(
-                                  value: _useWallet,
-                                  activeColor: AppTheme.accent,
-                                  onChanged: (v) => setState(() => _useWallet = v),
-                                ),
-                              ],
+                        // Kirana Cash Wallet Section (always visible so users can split payment or top up)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: _useWallet && walletAvail > 0 ? AppTheme.cardMintSoft : AppTheme.saffronSoft,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: _useWallet && walletAvail > 0 ? const Color(0xFFBBF7D0) : AppTheme.saffronBorder,
                             ),
                           ),
-                        ],
-                        const Text('Payment Method', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: InkWell(
-                                onTap: () => setState(() => _paymentMethod = 'COD'),
-                                borderRadius: BorderRadius.circular(12),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.account_balance_wallet_rounded, color: AppTheme.accent, size: 20),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text('Use Kirana Cash Wallet', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AppTheme.textPrimary)),
+                                        Text(
+                                          walletAvail > 0
+                                              ? 'Available: ₹${walletAvail.toStringAsFixed(0)} (can combine with COD / UPI)'
+                                              : 'Balance: ₹0 · Tap Add Money to top up',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: walletAvail > 0 ? AppTheme.accent : AppTheme.textSecondary,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (walletAvail > 0)
+                                    Switch(
+                                      value: _useWallet,
+                                      activeColor: AppTheme.accent,
+                                      onChanged: (v) => setState(() => _useWallet = v),
+                                    )
+                                  else
+                                    TextButton(
+                                      onPressed: () => showKiranaWalletSheet(context),
+                                      style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                        backgroundColor: AppTheme.strongSaffron,
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                      ),
+                                      child: const Text('+ Add', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                                    ),
+                                ],
+                              ),
+                              if (_useWallet && walletUsed > 0) ...[
+                                const SizedBox(height: 8),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                                   decoration: BoxDecoration(
-                                    color: _paymentMethod == 'COD' ? AppTheme.saffronSoft : Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: _paymentMethod == 'COD' ? AppTheme.strongSaffron : AppTheme.borderLight, width: 1.4),
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: const Color(0xFFBBF7D0)),
                                   ),
                                   child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Icon(Icons.payments_outlined, size: 17, color: _paymentMethod == 'COD' ? AppTheme.strongSaffron : AppTheme.textSecondary),
-                                      const SizedBox(width: 6),
-                                      Text('Cash on Delivery', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: _paymentMethod == 'COD' ? AppTheme.textPrimary : AppTheme.textSecondary)),
+                                      Text(
+                                        grandTotal == 0
+                                            ? '✓ Full order paid via Wallet (₹${walletUsed.toStringAsFixed(0)})'
+                                            : 'Wallet: -₹${walletUsed.toStringAsFixed(0)}  •  Remaining: ₹${grandTotal.toStringAsFixed(0)}',
+                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppTheme.accent),
+                                      ),
                                     ],
                                   ),
                                 ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: InkWell(
-                                onTap: () => setState(() => _paymentMethod = 'UPI'),
-                                borderRadius: BorderRadius.circular(12),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-                                  decoration: BoxDecoration(
-                                    color: _paymentMethod == 'UPI' ? AppTheme.saffronSoft : Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: _paymentMethod == 'UPI' ? AppTheme.strongSaffron : AppTheme.borderLight, width: 1.4),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(Icons.qr_code_2_rounded, size: 17, color: _paymentMethod == 'UPI' ? AppTheme.strongSaffron : AppTheme.textSecondary),
-                                      const SizedBox(width: 6),
-                                      Text('UPI / Online', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: _paymentMethod == 'UPI' ? AppTheme.textPrimary : AppTheme.textSecondary)),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                              ],
+                            ],
+                          ),
                         ),
+                        if (grandTotal > 0) ...[
+                          Text(
+                            walletUsed > 0
+                                ? 'Pay Remaining ₹${grandTotal.toStringAsFixed(0)} via'
+                                : 'Payment Method',
+                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppTheme.textPrimary),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: InkWell(
+                                  onTap: () => setState(() => _paymentMethod = 'COD'),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                                    decoration: BoxDecoration(
+                                      color: _paymentMethod == 'COD' ? AppTheme.saffronSoft : Colors.white,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(color: _paymentMethod == 'COD' ? AppTheme.strongSaffron : AppTheme.borderLight, width: 1.4),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(Icons.payments_outlined, size: 17, color: _paymentMethod == 'COD' ? AppTheme.strongSaffron : AppTheme.textSecondary),
+                                        const SizedBox(width: 6),
+                                        Text('Cash on Delivery', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: _paymentMethod == 'COD' ? AppTheme.textPrimary : AppTheme.textSecondary)),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: InkWell(
+                                  onTap: () => setState(() => _paymentMethod = 'UPI'),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                                    decoration: BoxDecoration(
+                                      color: _paymentMethod == 'UPI' ? AppTheme.saffronSoft : Colors.white,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(color: _paymentMethod == 'UPI' ? AppTheme.strongSaffron : AppTheme.borderLight, width: 1.4),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(Icons.qr_code_2_rounded, size: 17, color: _paymentMethod == 'UPI' ? AppTheme.strongSaffron : AppTheme.textSecondary),
+                                        const SizedBox(width: 6),
+                                        Text('UPI / Online', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: _paymentMethod == 'UPI' ? AppTheme.textPrimary : AppTheme.textSecondary)),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -639,8 +697,20 @@ class _CartScreenState extends State<CartScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('₹${grandTotal.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                  Text(_paymentMethod == 'COD' ? 'PAY ON DELIVERY' : 'PAY VIA UPI', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                  Text(
+                    grandTotal == 0 && walletUsed > 0
+                        ? '₹${walletUsed.toStringAsFixed(0)} Wallet'
+                        : '₹${grandTotal.toStringAsFixed(0)}${walletUsed > 0 ? ' (+₹${walletUsed.toStringAsFixed(0)} Wallet)' : ''}',
+                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                  ),
+                  Text(
+                    grandTotal == 0 && walletUsed > 0
+                        ? 'PAID VIA KIRANA CASH'
+                        : (_paymentMethod == 'COD'
+                            ? (walletUsed > 0 ? 'REMAINING VIA COD' : 'PAY ON DELIVERY')
+                            : (walletUsed > 0 ? 'REMAINING VIA UPI' : 'PAY VIA UPI')),
+                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                  ),
                 ],
               ),
               const Row(

@@ -342,10 +342,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           onRefresh: loadCategories,
           child: CustomScrollView(
             slivers: [
-              // AllBlink-style Clean White Categories Header
+              // AllBlink-style Warm Cream Categories Header with White Search Bar
               SliverToBoxAdapter(
                 child: Container(
-                  color: Colors.white,
+                  color: AppTheme.background,
                   padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 8, 16, 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -412,10 +412,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                       ),
                       const SizedBox(height: 12),
                       Container(
-                        height: 44,
+                        height: 46,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF3F4F6),
-                          borderRadius: BorderRadius.circular(12),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppTheme.saffronBorder.withOpacity(0.7)),
                         ),
                         child: TextField(
                           controller: _searchController,
@@ -591,17 +592,20 @@ class _CategoryGridCard extends StatelessWidget {
       },
       child: Column(
         children: [
-          // AllBlink-style Cream Circular Category Tile
+          // AllBlink-style White Circular Category Tile on Cream Background
           Container(
             width: 66,
             height: 66,
             decoration: BoxDecoration(
-              color: AppTheme.saffronSoft,
+              color: Colors.white,
               shape: BoxShape.circle,
               border: Border.all(
-                color: isSelected ? AppTheme.strongSaffron : Colors.transparent,
-                width: 2,
+                color: isSelected ? AppTheme.strongSaffron : AppTheme.saffronBorder.withOpacity(0.6),
+                width: isSelected ? 2 : 1,
               ),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 6, offset: const Offset(0, 2)),
+              ],
             ),
             padding: const EdgeInsets.all(5),
             child: ClipOval(

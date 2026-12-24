@@ -355,6 +355,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             gpsStatus = null;
                           });
                           final result = await LocationService.fetchCurrentAddress();
+                          if (result.needsLocationSettings) {
+                            await LocationService.openLocationSettings();
+                          } else if (result.needsAppSettings) {
+                            await LocationService.openAppSettings();
+                          }
                           setModalState(() {
                             isDetecting = false;
                             if (result.success) {
@@ -930,10 +935,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: CustomScrollView(
                   controller: _scrollController,
                   slivers: [
-                    // AllBlink-style Ultra-Clean White Header
+                    // AllBlink-style Warm Cream Header with Pure White Search Bar
                     SliverToBoxAdapter(
                       child: Container(
-                        color: Colors.white,
+                        color: AppTheme.background,
                         padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 8, 16, 10),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1035,12 +1040,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
                             const SizedBox(height: 12),
 
-                            // Clean AllBlink Search Bar (Neutral soft fill, subtle border)
+                            // Clean AllBlink Search Bar (Pure White Card on Warm Cream Background)
                             Container(
-                              height: 44,
+                              height: 46,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF3F4F6),
-                                borderRadius: BorderRadius.circular(12),
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: AppTheme.saffronBorder.withOpacity(0.7)),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.03),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
                               ),
                               child: Row(
                                 children: [
@@ -1159,9 +1172,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                         Container(
                                           width: 58,
                                           height: 58,
-                                          decoration: const BoxDecoration(
-                                            color: AppTheme.saffronSoft,
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
                                             shape: BoxShape.circle,
+                                            border: Border.all(color: AppTheme.saffronBorder.withOpacity(0.6)),
+                                            boxShadow: [
+                                              BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 6, offset: const Offset(0, 2)),
+                                            ],
                                           ),
                                           child: const Icon(Icons.more_horiz_rounded, color: AppTheme.textPrimary, size: 26),
                                         ),
@@ -1184,12 +1201,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                       Container(
                                         width: 58,
                                         height: 58,
-                                        decoration: const BoxDecoration(
-                                          color: AppTheme.saffronSoft,
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
                                           shape: BoxShape.circle,
+                                          border: Border.all(color: AppTheme.saffronBorder.withOpacity(0.6)),
+                                          boxShadow: [
+                                            BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 6, offset: const Offset(0, 2)),
+                                          ],
                                         ),
                                         clipBehavior: Clip.antiAlias,
-                                        padding: const EdgeInsets.all(6),
+                                        padding: const EdgeInsets.all(5),
                                         child: ClipOval(
                                           child: cat.image.isNotEmpty
                                               ? AppImage(
