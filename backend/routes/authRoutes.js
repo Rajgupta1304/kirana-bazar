@@ -238,7 +238,8 @@ router.post('/forgot-password/send-otp', async (req, res) => {
     console.log(`[Auth OTP] Password reset OTP for ${foundUser.email}: ${generatedOtp}`);
 
     res.json({
-      message: '2-Step Verification Code sent successfully!',
+      message: 'Verification code generated successfully!',
+      demoOtp: generatedOtp,
       user: {
         id: foundUser.id,
         name: foundUser.name,

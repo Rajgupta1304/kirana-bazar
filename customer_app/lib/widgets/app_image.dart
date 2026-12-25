@@ -37,12 +37,22 @@ class AppImage extends StatelessWidget {
 
   static final Map<String, Uint8List> _base64Cache = {};
 
+  int _computeCacheWidth(BuildContext context) {
+    final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 2.0;
+    if (width != null && width!.isFinite && width! > 0) {
+      return (width! * dpr).round().clamp(120, 720);
+    }
+    return 440; // Fast decode for product cards & thumbnails without blowing UI thread
+  }
+
   Widget _buildImage(BuildContext context) {
     final trimmed = imageUrl.trim();
 
     if (trimmed.isEmpty || trimmed == 'null') {
       return _buildError(context);
     }
+
+    final targetCacheWidth = _computeCacheWidth(context);
 
     // 1. Base64 Data URI: "data:image/...;base64,..." or standalone base64
     if (trimmed.startsWith('data:image/') || _isRawBase64(trimmed)) {
@@ -53,15 +63,16 @@ class AppImage extends StatelessWidget {
           width: width,
           height: height,
           fit: fit,
+          cacheWidth: targetCacheWidth,
           gaplessPlayback: true,
-          filterQuality: FilterQuality.medium,
+          filterQuality: FilterQuality.low,
           isAntiAlias: true,
           errorBuilder: (context, error, stackTrace) => _buildError(context),
         );
       }
     }
 
-    // 2. Resolve relative path (e.g. "/uploads/xyz.png" or "uploads/xyz.png")
+    // 2. Resolve relative path (e.g. "/api/products/.../image?v=...")
     String finalUrl = trimmed;
     if (!finalUrl.startsWith('http://') &&
         !finalUrl.startsWith('https://') &&
@@ -72,22 +83,34 @@ class AppImage extends StatelessWidget {
       finalUrl = '$base$cleanPath';
     }
 
-    // 3. Render HTTP / HTTPS / Blob network image
+    // 3. Render HTTP / HTTPS network image with downscaled decoding & smooth fade-in
     return Image.network(
       finalUrl,
       width: width,
       height: height,
       fit: fit,
+      cacheWidth: targetCacheWidth,
       gaplessPlayback: true,
-      filterQuality: FilterQuality.medium,
+      filterQuality: FilterQuality.low,
       isAntiAlias: true,
       errorBuilder: (context, error, stackTrace) => _buildError(context),
-      loadingBuilder: placeholder != null
-          ? (context, child, loadingProgress) {
-              if (loadingProgress == null) return child;
-              return placeholder!;
-            }
-          : null,
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        if (wasSynchronouslyLoaded) return child;
+        if (frame == null) {
+          return placeholder ??
+              Container(
+                width: width,
+                height: height,
+                color: const Color(0xFFFFF7ED),
+              );
+        }
+        return AnimatedOpacity(
+          opacity: 1.0,
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOut,
+          child: child,
+        );
+      },
     );
   }
 
@@ -131,7 +154,7 @@ class AppImage extends StatelessWidget {
     return Container(
       width: width,
       height: height,
-      color: Colors.grey.shade100,
+      color: const Color(0xFFFFF7ED),
       alignment: Alignment.center,
       child: Icon(
         Icons.image_outlined,

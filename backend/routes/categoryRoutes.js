@@ -43,9 +43,15 @@ const LIGHTWEIGHT_CATEGORY_PIPELINE = [
   }
 ];
 
+import { getCachedImage, setCachedImage, sendCachedImage, invalidateCachedImage } from '../utils/imageCache.js';
+
 // GET /api/categories/:id/image
 router.get('/:id/image', async (req, res) => {
   try {
+    const cacheKey = `cat:${req.params.id}`;
+    const cached = getCachedImage(cacheKey);
+    if (cached) return sendCachedImage(req, res, cached);
+
     if (!isMongoConnected) return res.status(404).end();
     const cat = await Category.findOne({ id: req.params.id }).select('image').lean();
     if (!cat || !cat.image) return res.status(404).end();
@@ -57,9 +63,13 @@ router.get('/:id/image', async (req, res) => {
     const match = cat.image.trim().match(/^data:([^;]+);base64,(.+)$/s);
     if (!match) return res.status(404).end();
 
+    const buf = Buffer.from(match[2], 'base64');
+    const entry = setCachedImage(cacheKey, buf, match[1]);
+    if (entry) return sendCachedImage(req, res, entry);
+
     res.set('Content-Type', match[1]);
-    res.set('Cache-Control', 'public, max-age=86400');
-    return res.send(Buffer.from(match[2], 'base64'));
+    res.set('Cache-Control', 'public, max-age=604800, immutable');
+    return res.send(buf);
   } catch (err) {
     return res.status(500).end();
   }

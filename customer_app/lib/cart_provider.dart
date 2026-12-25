@@ -41,6 +41,7 @@ class CartProvider with ChangeNotifier {
   String _selectedStoreName = 'Sector 14 Hub';
 
   String _selectedCategory = 'ALL';
+  String _homeSearchQuery = '';
   List<Category> _categories = [];
   final List<String> _savedAddresses = [
     'House no 10 sector 104, Metro Heights',
@@ -58,6 +59,8 @@ class CartProvider with ChangeNotifier {
   int get homeResetVersion => _homeResetVersion;
   Order? get recentlyPlacedOrder => _recentlyPlacedOrder;
   String get selectedCategory => _selectedCategory;
+  String get homeSearchQuery => _homeSearchQuery;
+  bool get hasActiveHomeFilter => _selectedCategory != 'ALL' || _homeSearchQuery.trim().isNotEmpty;
   List<Category> get categories => List.unmodifiable(_categories);
   List<String> get savedAddresses => List.unmodifiable(_savedAddresses);
   String get selectedStoreId => _selectedStoreId;
@@ -215,8 +218,16 @@ class CartProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  void setHomeSearchQuery(String query) {
+    if (_homeSearchQuery != query) {
+      _homeSearchQuery = query;
+      notifyListeners();
+    }
+  }
+
   void resetHomeFilters() {
     _selectedCategory = 'ALL';
+    _homeSearchQuery = '';
     _homeResetVersion++;
     notifyListeners();
   }

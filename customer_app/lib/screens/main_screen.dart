@@ -30,13 +30,19 @@ class _MainScreenState extends State<MainScreen> {
       onPopInvoked: (didPop) {
         if (didPop) return;
 
-        // 1. If not on Home tab, follow navigation history back to Home
+        // 1. If on Home tab with an active category or search filter, clear filter first
+        if (cart.selectedTabIndex == 0 && cart.hasActiveHomeFilter) {
+          cart.resetHomeFilters();
+          return;
+        }
+
+        // 2. If not on Home tab, follow navigation history back to Home
         if (cart.selectedTabIndex != 0) {
           final popped = cart.popTab();
           if (popped) return;
         }
 
-        // 2. On root/Home tab: Double back press within 2 seconds to exit
+        // 3. On root/Home tab: Double back press within 2 seconds to exit
         final now = DateTime.now();
         if (_lastBackPressTime == null || now.difference(_lastBackPressTime!) > const Duration(seconds: 2)) {
           _lastBackPressTime = now;

@@ -174,6 +174,212 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  void _showForgotPasswordSheet() {
+    final identifierCtrl = TextEditingController(text: loginIdentifierCtrl.text.trim());
+    final otpCtrl = TextEditingController();
+    final newPwdCtrl = TextEditingController();
+    int step = 1; // 1 = enter email/phone, 2 = enter OTP & new password
+    bool busy = false;
+    String? errorMsg;
+    String? infoMsg;
+    bool obscureNew = true;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Container(
+          padding: EdgeInsets.only(
+            top: 20,
+            left: 20,
+            right: 20,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(color: AppTheme.saffronSoft, borderRadius: BorderRadius.circular(10)),
+                        child: const Icon(Icons.lock_reset_rounded, color: AppTheme.strongSaffron, size: 22),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        step == 1 ? 'Forgot Password' : 'Reset Password',
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
+                      ),
+                    ],
+                  ),
+                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                step == 1
+                    ? 'Enter your registered email or mobile number to receive a 6-digit verification code.'
+                    : 'Enter the 6-digit code and choose a new password (min 6 characters).',
+                style: const TextStyle(fontSize: 12.5, color: AppTheme.textSecondary),
+              ),
+              const SizedBox(height: 14),
+              if (infoMsg != null)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.cardMintSoft,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFBBF7D0)),
+                  ),
+                  child: Text(infoMsg!, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.accent)),
+                ),
+              if (errorMsg != null)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFFECACA)),
+                  ),
+                  child: Text(errorMsg!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.discountCoral)),
+                ),
+              if (step == 1) ...[
+                TextField(
+                  controller: identifierCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Registered Email or Mobile Number',
+                    hintText: 'e.g. rahul@example.com or 9876543210',
+                    prefixIcon: Icon(Icons.alternate_email),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            final idText = identifierCtrl.text.trim();
+                            if (idText.isEmpty) {
+                              setModalState(() => errorMsg = 'Please enter your email or mobile number.');
+                              return;
+                            }
+                            setModalState(() {
+                              busy = true;
+                              errorMsg = null;
+                            });
+                            final res = await ApiService.sendForgotPasswordOtp(idText);
+                            setModalState(() {
+                              busy = false;
+                              if (res['success'] == true) {
+                                step = 2;
+                                final demoOtp = (res['demoOtp'] ?? '').toString();
+                                infoMsg = demoOtp.isNotEmpty
+                                    ? 'Verification Code: $demoOtp (valid for 10 mins)'
+                                    : 'Verification code sent! Check your registered contact.';
+                              } else {
+                                errorMsg = (res['error'] ?? 'Could not find account.').toString();
+                              }
+                            });
+                          },
+                    child: busy
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : const Text('Send Verification Code'),
+                  ),
+                ),
+              ] else ...[
+                TextField(
+                  controller: otpCtrl,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  decoration: const InputDecoration(
+                    labelText: '6-Digit Verification Code',
+                    hintText: 'Enter 6-digit OTP',
+                    prefixIcon: Icon(Icons.pin_outlined),
+                    counterText: '',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: newPwdCtrl,
+                  obscureText: obscureNew,
+                  decoration: InputDecoration(
+                    labelText: 'New Password',
+                    hintText: 'At least 6 characters',
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      icon: Icon(obscureNew ? Icons.visibility_off : Icons.visibility, size: 20),
+                      onPressed: () => setModalState(() => obscureNew = !obscureNew),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            if (otpCtrl.text.trim().length < 4 || newPwdCtrl.text.trim().length < 6) {
+                              setModalState(() => errorMsg = 'Enter the 6-digit OTP and a password of at least 6 characters.');
+                              return;
+                            }
+                            setModalState(() {
+                              busy = true;
+                              errorMsg = null;
+                            });
+                            final res = await ApiService.verifyResetPassword(
+                              identifierCtrl.text.trim(),
+                              otpCtrl.text.trim(),
+                              newPwdCtrl.text.trim(),
+                            );
+                            if (res['success'] == true) {
+                              loginIdentifierCtrl.text = identifierCtrl.text.trim();
+                              loginPwdCtrl.text = newPwdCtrl.text.trim();
+                              if (ctx.mounted) Navigator.pop(ctx);
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Password reset successful! You can now sign in.'),
+                                    backgroundColor: AppTheme.accent,
+                                  ),
+                                );
+                              }
+                            } else {
+                              setModalState(() {
+                                busy = false;
+                                errorMsg = (res['error'] ?? 'Failed to reset password.').toString();
+                              });
+                            }
+                          },
+                    child: busy
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : const Text('Reset Password'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _continueAsGuest() {
     context.read<CartProvider>().continueAsGuest();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -418,6 +624,25 @@ class _AuthScreenState extends State<AuthScreen> {
                                 ),
                                 onPressed: () =>
                                     setState(() => obscurePassword = !obscurePassword),
+                              ),
+                            ),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: _showForgotPasswordSheet,
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: const Text(
+                                  'Forgot Password?',
+                                  style: TextStyle(
+                                    color: AppTheme.strongSaffron,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                ),
                               ),
                             ),
                           ],

@@ -115,6 +115,7 @@ class _CartScreenState extends State<CartScreen> {
     final double preWalletTotal = (itemTotal - effectiveDiscount + deliveryFee + _tip).clamp(0, double.infinity);
     final double walletAvail = cart.walletBalance;
     final double walletUsed = (_useWallet && walletAvail > 0) ? (walletAvail < preWalletTotal ? walletAvail : preWalletTotal) : 0.0;
+    final double remainingWallet = (walletAvail - walletUsed).clamp(0, double.infinity);
     final double grandTotal = (preWalletTotal - walletUsed).clamp(0, double.infinity);
 
     return Scaffold(
@@ -442,14 +443,19 @@ class _CartScreenState extends State<CartScreen> {
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(color: const Color(0xFFBBF7D0)),
                                   ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         grandTotal == 0
                                             ? '✓ Full order paid via Wallet (₹${walletUsed.toStringAsFixed(0)})'
-                                            : 'Wallet: -₹${walletUsed.toStringAsFixed(0)}  •  Remaining: ₹${grandTotal.toStringAsFixed(0)}',
+                                            : 'Using Wallet: -₹${walletUsed.toStringAsFixed(0)}  •  Remaining Payable: ₹${grandTotal.toStringAsFixed(0)}',
                                         style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppTheme.accent),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        'Remaining Wallet Balance after order: ₹${remainingWallet.toStringAsFixed(0)}',
+                                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
                                       ),
                                     ],
                                   ),
@@ -539,7 +545,19 @@ class _CartScreenState extends State<CartScreen> {
                         _BillRow(title: 'Delivery Fee', amount: deliveryFee, isFree: deliveryFee == 0),
                         const _BillRow(title: 'Handling Charge', amount: 0, isFree: true),
                         if (_tip > 0) _BillRow(title: 'Rider Tip', amount: _tip),
-                        if (walletUsed > 0) _BillRow(title: 'Kirana Cash Used', amount: -walletUsed, isDiscount: true),
+                        if (walletUsed > 0) ...[
+                          _BillRow(title: 'Kirana Cash Used', amount: -walletUsed, isDiscount: true),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('Remaining Wallet Balance', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary, fontWeight: FontWeight.w600)),
+                                Text('₹${remainingWallet.toStringAsFixed(0)}', style: const TextStyle(fontSize: 12.5, color: AppTheme.accent, fontWeight: FontWeight.w800)),
+                              ],
+                            ),
+                          ),
+                        ],
                         if (itemTotal < 500)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 8),

@@ -176,7 +176,9 @@ class _KiranaWalletSheetState extends State<_KiranaWalletSheet> {
                   ],
                 ),
                 ElevatedButton(
-                  onPressed: _toppingUp ? null : () => _topUp(250),
+                  onPressed: () {
+                    if (!_toppingUp) _topUp(250);
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.strongSaffron,
                     foregroundColor: Colors.white,
@@ -184,7 +186,7 @@ class _KiranaWalletSheetState extends State<_KiranaWalletSheet> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     elevation: 0,
                   ),
-                  child: Text(_toppingUp ? '...' : '+ Add ₹250', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  child: const Text('+ Add ₹250', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                 ),
               ],
             ),

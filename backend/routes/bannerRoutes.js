@@ -85,9 +85,15 @@ const LIGHTWEIGHT_BANNER_STAGE = {
   }
 };
 
+import { getCachedImage, setCachedImage, sendCachedImage, invalidateCachedImage } from '../utils/imageCache.js';
+
 // GET /api/banners/:id/image
 router.get('/:id/image', async (req, res) => {
   try {
+    const cacheKey = `banner:${req.params.id}`;
+    const cached = getCachedImage(cacheKey);
+    if (cached) return sendCachedImage(req, res, cached);
+
     if (!isMongoConnected) return res.status(404).end();
     const banner = await Banner.findOne({ id: req.params.id }).select('image').lean();
     if (!banner || !banner.image) return res.status(404).end();
@@ -96,9 +102,13 @@ router.get('/:id/image', async (req, res) => {
     }
     const match = banner.image.trim().match(/^data:([^;]+);base64,(.+)$/s);
     if (!match) return res.status(404).end();
+    const buf = Buffer.from(match[2], 'base64');
+    const entry = setCachedImage(cacheKey, buf, match[1]);
+    if (entry) return sendCachedImage(req, res, entry);
+
     res.set('Content-Type', match[1]);
-    res.set('Cache-Control', 'public, max-age=86400');
-    return res.send(Buffer.from(match[2], 'base64'));
+    res.set('Cache-Control', 'public, max-age=604800, immutable');
+    return res.send(buf);
   } catch (_) {
     return res.status(500).end();
   }

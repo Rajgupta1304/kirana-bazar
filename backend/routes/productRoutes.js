@@ -194,10 +194,16 @@ const LIGHTWEIGHT_PRODUCT_PIPELINE = [
   }
 ];
 
+import { getCachedImage, setCachedImage, sendCachedImage, invalidateCachedImage } from '../utils/imageCache.js';
+
 // GET /api/products/:id/image
-// Serve binary image for products stored as base64 data URIs (keeps /api/products lightweight & fast)
+// Serve binary image for products stored as base64 data URIs (cached in RAM for <1ms hits)
 router.get('/:id/image', async (req, res) => {
   try {
+    const cacheKey = `prod:${req.params.id}`;
+    const cached = getCachedImage(cacheKey);
+    if (cached) return sendCachedImage(req, res, cached);
+
     if (!isMongoConnected) return res.status(404).end();
     const prod = await Product.findOne({ id: req.params.id }).select('image').lean();
     if (!prod || !prod.image) return res.status(404).end();
@@ -209,8 +215,11 @@ router.get('/:id/image', async (req, res) => {
     const decoded = decodeImagePayload(prod.image);
     if (!decoded || !decoded.buffer.length) return res.status(404).end();
 
+    const entry = setCachedImage(cacheKey, decoded.buffer, decoded.mimeType);
+    if (entry) return sendCachedImage(req, res, entry);
+
     res.set('Content-Type', decoded.mimeType);
-    res.set('Cache-Control', 'public, max-age=86400');
+    res.set('Cache-Control', 'public, max-age=604800, immutable');
     return res.send(decoded.buffer);
   } catch (err) {
     return res.status(500).end();

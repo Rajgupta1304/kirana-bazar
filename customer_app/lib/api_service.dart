@@ -414,6 +414,44 @@ class ApiService {
     ];
   }
 
+  static Future<Map<String, dynamic>> sendForgotPasswordOtp(String emailOrPhone) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/forgot-password/send-otp'),
+        headers: _headers,
+        body: json.encode({'emailOrPhone': emailOrPhone.trim()}),
+      ).timeout(const Duration(seconds: 12));
+      final data = json.decode(response.body);
+      if (response.statusCode == 200 && data is Map) {
+        return {'success': true, ...Map<String, dynamic>.from(data)};
+      }
+      return {'success': false, 'error': (data is Map ? data['error'] : null)?.toString() ?? 'Could not send reset code'};
+    } catch (e) {
+      return {'success': false, 'error': 'Network error. Please try again.'};
+    }
+  }
+
+  static Future<Map<String, dynamic>> verifyResetPassword(String emailOrPhone, String otp, String newPassword) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/forgot-password/verify-reset'),
+        headers: _headers,
+        body: json.encode({
+          'emailOrPhone': emailOrPhone.trim(),
+          'otp': otp.trim(),
+          'newPassword': newPassword.trim(),
+        }),
+      ).timeout(const Duration(seconds: 12));
+      final data = json.decode(response.body);
+      if (response.statusCode == 200 && data is Map) {
+        return {'success': true, ...Map<String, dynamic>.from(data)};
+      }
+      return {'success': false, 'error': (data is Map ? data['error'] : null)?.toString() ?? 'Could not reset password'};
+    } catch (e) {
+      return {'success': false, 'error': 'Network error. Please try again.'};
+    }
+  }
+
   static Future<List<Product>> searchByImage({String? imageBase64, String? visualHint, String? storeId}) async {
     try {
       final response = await http.post(

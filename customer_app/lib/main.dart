@@ -7,6 +7,9 @@ import 'screens/auth_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Larger image memory cache so dashboard & category images render instantaneously
+  PaintingBinding.instance.imageCache.maximumSize = 400;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 150 * 1024 * 1024;
   final cartProvider = CartProvider();
   await cartProvider.initSession();
 

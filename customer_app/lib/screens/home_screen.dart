@@ -1064,7 +1064,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                   Expanded(
                                     child: TextField(
                                       controller: _searchController,
-                                      onChanged: (val) => setState(() => searchQuery = val),
+                                      onChanged: (val) {
+                                        setState(() => searchQuery = val);
+                                        cart.setHomeSearchQuery(val);
+                                      },
                                       style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13.5, fontWeight: FontWeight.w500),
                                       decoration: const InputDecoration(
                                         hintText: 'Search fresh products...',
@@ -1084,6 +1087,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       onPressed: () {
                                         _searchController.clear();
                                         setState(() => searchQuery = '');
+                                        cart.setHomeSearchQuery('');
                                       },
                                     ),
                                   IconButton(
