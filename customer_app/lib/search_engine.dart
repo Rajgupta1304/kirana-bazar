@@ -40,14 +40,137 @@ class GrocerySearchEngine {
     ['chocolate', 'चॉकलेट', 'cadbury', 'dairy milk', 'kitkat', 'sweet', 'mithai', 'candy', 'ice cream'],
   ];
 
-  /// Clean a raw filename or voice transcript into a human-readable product query.
+  /// Returns true if a filename looks like an auto-generated camera/picker/UUID name
+  /// (e.g. "scaled_1675c886-f68d-415d-bae8-3bd4482c0a15515872.jpg" or "IMG_20261226.jpg").
+  static bool isGenericFileName(String raw) {
+    final lower = raw.toLowerCase().trim();
+    if (lower.isEmpty) return true;
+    if (lower.startsWith('scaled_') ||
+        lower.startsWith('img_') ||
+        lower.startsWith('pxl_') ||
+        lower.startsWith('cap') ||
+        lower.startsWith('dcim') ||
+        lower.startsWith('screenshot') ||
+        lower.startsWith('image_picker') ||
+        lower.startsWith('wa0') ||
+        lower.startsWith('photo_') ||
+        lower.startsWith('image_')) {
+      return true;
+    }
+    // Contains UUID or long hex/digit runs (e.g. 1675c886-f68d-415d or 10+ digits)
+    if (RegExp(r'[0-9a-f]{6,}').hasMatch(lower) || RegExp(r'\d{6,}').hasMatch(lower)) {
+      return true;
+    }
+    return false;
+  }
+
+  /// Clean a user-entered query or genuine product filename into a readable string.
   static String cleanInput(String raw) {
+    if (isGenericFileName(raw)) return '';
     return raw
         .replaceAll(RegExp(r'\.[a-zA-Z0-9]{2,5}$'), '')
-        .replaceAll(RegExp(r'^(img|pxl|cap|dcim|photo|image|screenshot|scaled_image_picker)[_\-\d\s]*', caseSensitive: false), '')
         .replaceAll(RegExp(r'[_\-]+'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
+  }
+
+  static const List<String> _knownBrandsAndItems = [
+    'maggi', 'yippee', 'top ramen', 'knorr', 'ching',
+    'bikaji', 'haldiram', 'balaji', 'lays', 'kurkure', 'bingo', 'doritos', 'pringles',
+    'fortune', 'saffola', 'dhara', 'sundrop', 'emami', 'patanjali', 'dabur',
+    'aashirvaad', 'pillsbury', 'shakti bhog', 'rajdhani', 'india gate', 'daawat', 'kohinoor',
+    'amul', 'mother dairy', 'nestle', 'britannia', 'parle', 'sunfeast', 'cadbury', 'dairy milk',
+    'kitkat', 'oreo', 'bourbon', 'good day', 'marie', 'monaco', 'krackjack', 'hide and seek', 'rusk',
+    'tata salt', 'tata tea', 'red label', 'taj mahal', 'wagh bakri', 'nescafe', 'bru', 'lipton',
+    'coca cola', 'coke', 'pepsi', 'sprite', 'thums up', 'fanta', 'limca', 'maaza', 'frooti', 'slice', 'tropicana', 'real juice',
+    'kissan', 'heinz', 'mdh', 'everest', 'catch', 'badshah',
+    'colgate', 'pepsodent', 'sensodyne', 'dettol', 'lifebuoy', 'lux', 'dove', 'pears', 'santoor',
+    'surf excel', 'tide', 'ariel', 'rin', 'wheel', 'vim', 'harpic', 'lizol', 'colin', 'comfort',
+    'bhujia', 'kuch kuch', 'namkeen', 'sev', 'chips', 'biscuit', 'biscuits', 'noodles', 'pasta',
+    'mustard oil', 'cooking oil', 'sunflower oil', 'ghee', 'butter', 'paneer', 'cheese', 'curd', 'dahi',
+    'milk', 'bread', 'eggs', 'basmati', 'rice', 'atta', 'flour', 'besan', 'suji', 'poha', 'dal',
+    'sugar', 'salt', 'tea', 'coffee', 'honey', 'ketchup', 'sauce', 'masala', 'soap', 'shampoo', 'detergent',
+    'tomato', 'potato', 'onion', 'apple', 'banana', 'orange', 'mango', 'grapes',
+  ];
+
+  static const Set<String> _ocrNoiseWords = {
+    'net', 'wt', 'weight', 'mrp', 'rs', 'inr', 'incl', 'all', 'taxes', 'fssai', 'lic',
+    'best', 'before', 'exp', 'mfg', 'pkd', 'date', 'batch', 'ingredients', 'nutrition',
+    'nutritional', 'energy', 'protein', 'carbohydrate', 'carbohydrates', 'sugar', 'fat',
+    'saturated', 'trans', 'sodium', 'serving', 'size', 'pack', 'packed', 'india', 'indian',
+    'limited', 'ltd', 'pvt', 'private', 'company', 'made', 'with', 'from', 'for', 'the',
+    'and', 'free', 'new', 'extra', 'offer', 'save', 'off', 'gram', 'grams', 'ltr', 'litre',
+    'veg', 'vegetarian', 'contains', 'store', 'cool', 'dry', 'place', 'keep', 'away',
+    'sunlight', 'consumer', 'care', 'toll', 'email', 'website', 'www', 'com', 'original',
+    'classic', 'authentic', 'taste', 'tasty', 'fresh', 'pure', 'natural', 'quality',
+    'minute', 'minutes', 'masala', 'spicy', 'rich', 'premium', 'special', 'product',
+    'food', 'foods', 'brand', 'since', 'trademark', 'registered', 'barcode',
+  };
+
+  /// Extracts the best searchable product/brand name from ML Kit OCR text read off packaging.
+  static String extractProductNameFromOcr(String ocrText, List<Product> catalog) {
+    final cleanedOcr = ocrText
+        .replaceAll(RegExp(r'[^a-zA-Z\u0900-\u097F\s]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (cleanedOcr.isEmpty) return '';
+
+    final lowerOcr = cleanedOcr.toLowerCase();
+    final ocrWords = lowerOcr.split(' ').where((w) => w.length >= 3).toList();
+    if (ocrWords.isEmpty) return '';
+
+    // 1. Check against known Indian grocery brands & product names (longest phrases first)
+    final sortedKnown = List<String>.from(_knownBrandsAndItems)
+      ..sort((a, b) => b.length.compareTo(a.length));
+    for (final term in sortedKnown) {
+      if (RegExp('\\b${RegExp.escape(term)}\\b').hasMatch(lowerOcr)) {
+        // Title-case nicely (e.g. "maggi" -> "Maggi", "bikaji" -> "Bikaji")
+        return term.split(' ').map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1)}').join(' ');
+      }
+    }
+
+    // 2. Fuzzy match against known brands (handles minor OCR typos like "MAGG1" or "BIKAJ1")
+    for (final word in ocrWords) {
+      if (word.length < 4) continue;
+      for (final term in sortedKnown) {
+        if (term.contains(' ') || term.length < 4) continue;
+        if (_editDistance(word, term) <= 1) {
+          return '${term[0].toUpperCase()}${term.substring(1)}';
+        }
+      }
+    }
+
+    // 3. Match against actual store catalog product names
+    Product? bestProd;
+    int bestHits = 0;
+    for (final prod in catalog) {
+      final pWords = prod.name
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z\s]'), ' ')
+          .split(RegExp(r'\s+'))
+          .where((w) => w.length >= 3 && !_ocrNoiseWords.contains(w))
+          .toList();
+      int hits = 0;
+      for (final pw in pWords) {
+        if (ocrWords.any((ow) => ow == pw || (ow.length >= 4 && pw.length >= 4 && _editDistance(ow, pw) <= 1))) {
+          hits++;
+        }
+      }
+      if (hits > bestHits) {
+        bestHits = hits;
+        bestProd = prod;
+      }
+    }
+    if (bestProd != null && bestHits >= 1) {
+      return bestProd.name;
+    }
+
+    // 4. Fallback: pick first 1-2 clean non-boilerplate words from packaging
+    final meaningful = ocrWords.where((w) => w.length >= 4 && !_ocrNoiseWords.contains(w)).take(2).toList();
+    if (meaningful.isNotEmpty) {
+      return meaningful.map((w) => '${w[0].toUpperCase()}${w.substring(1)}').join(' ');
+    }
+    return '';
   }
 
   /// Collapses repeated characters (e.g. "ddudh" -> "dudh", "maggii" -> "magi").

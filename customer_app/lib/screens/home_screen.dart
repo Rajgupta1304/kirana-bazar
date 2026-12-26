@@ -1,8 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import '../api_service.dart';
 import '../models.dart';
 import '../theme.dart';
@@ -501,7 +503,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openImageSearchModal(BuildContext context) async {
     final picker = ImagePicker();
     final labelCtrl = TextEditingController();
-    String? pickedFileName;
+    Uint8List? pickedImageBytes;
+    bool isScanning = false;
+    String? scanMessage;
 
     showModalBottomSheet(
       context: context,
@@ -510,8 +514,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) {
           void runVisualQuery(String rawLabel) {
-            final cleaned = GrocerySearchEngine.cleanInput(rawLabel);
-            final finalQuery = cleaned.isNotEmpty ? cleaned : rawLabel.trim();
+            final finalQuery = rawLabel.trim();
             if (finalQuery.isEmpty) return;
 
             final cart = context.read<CartProvider>();
@@ -537,25 +540,61 @@ class _HomeScreenState extends State<HomeScreen> {
 
           Future<void> handleImagePick(ImageSource source) async {
             try {
-              final XFile? file = await picker.pickImage(source: source, maxWidth: 800);
+              final XFile? file = await picker.pickImage(source: source, maxWidth: 1024, imageQuality: 85);
               if (file == null) return;
-              final extracted = GrocerySearchEngine.cleanInput(file.name);
-              // Ignore purely numeric / generic camera names
-              final hasMeaningfulWord = RegExp(r'[a-zA-Z\u0900-\u097F]{3,}').hasMatch(extracted);
-              if (hasMeaningfulWord) {
-                runVisualQuery(extracted);
+
+              final bytes = await file.readAsBytes();
+              setModalState(() {
+                pickedImageBytes = bytes;
+                isScanning = true;
+                scanMessage = 'Reading product packaging...';
+              });
+
+              String detectedName = '';
+
+              // 1. Run real on-device Google ML Kit OCR to read brand/product name from the photo
+              if (!kIsWeb && file.path.isNotEmpty) {
+                TextRecognizer? recognizer;
+                try {
+                  recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+                  final inputImage = InputImage.fromFilePath(file.path);
+                  final recognizedText = await recognizer.processImage(inputImage);
+                  if (recognizedText.text.trim().isNotEmpty) {
+                    detectedName = GrocerySearchEngine.extractProductNameFromOcr(
+                      recognizedText.text,
+                      products,
+                    );
+                  }
+                } catch (_) {
+                  // Fallback gracefully if OCR fails on a device
+                } finally {
+                  await recognizer?.close();
+                }
+              }
+
+              // 2. Only fall back to filename if it is NOT a generic camera/picker/UUID filename
+              if (detectedName.isEmpty) {
+                detectedName = GrocerySearchEngine.cleanInput(file.name);
+              }
+
+              if (!ctx.mounted) return;
+
+              if (detectedName.isNotEmpty) {
+                setModalState(() => isScanning = false);
+                runVisualQuery(detectedName);
               } else {
                 setModalState(() {
-                  pickedFileName = file.name;
-                  if (labelCtrl.text.trim().isNotEmpty) {
-                    runVisualQuery(labelCtrl.text.trim());
-                  }
+                  isScanning = false;
+                  scanMessage = 'Photo uploaded! No readable brand text detected — type the product name or tap a quick sample below.';
                 });
               }
             } catch (_) {
-              setModalState(() {
-                pickedFileName = 'Photo selected';
-              });
+              if (ctx.mounted) {
+                setModalState(() {
+                  isScanning = false;
+                  scanMessage = 'Could not read image. Please type the product name below.';
+                });
+              }
             }
           }
 
@@ -599,26 +638,42 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Upload a product photo or enter the product name to find exact & similar items',
+                  'Take a photo or upload packaging — we read the product label automatically!',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                  style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary),
                 ),
                 const SizedBox(height: 14),
-                if (pickedFileName != null)
-                  Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: AppTheme.saffronSoft,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppTheme.saffronBorder),
-                    ),
-                    child: const Text(
-                      'Photo uploaded! Type the product name below (e.g. Maggi, Milk, Atta) to search & see similar items:',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.primaryDark),
-                    ),
+                if (pickedImageBytes != null) ...[
+                  Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.memory(pickedImageBytes!, width: 64, height: 64, fit: BoxFit.cover),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: isScanning
+                            ? const Row(
+                                children: [
+                                  SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppTheme.strongSaffron)),
+                                  SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      'Scanning packaging text...',
+                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Text(
+                                scanMessage ?? 'Type the item name below to search.',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.primaryDark),
+                              ),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 12),
+                ],
                 Row(
                   children: [
                     Expanded(
@@ -635,7 +690,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(width: 8),
                     ElevatedButton(
-                      onPressed: () => runVisualQuery(labelCtrl.text),
+                      onPressed: isScanning ? null : () => runVisualQuery(labelCtrl.text),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.strongSaffron,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
@@ -650,7 +705,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Expanded(
                       child: ElevatedButton.icon(
-                        onPressed: () => handleImagePick(ImageSource.camera),
+                        onPressed: isScanning ? null : () => handleImagePick(ImageSource.camera),
                         icon: const Icon(Icons.photo_camera, color: Colors.white, size: 18),
                         label: const Text('Take Photo', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
                         style: ElevatedButton.styleFrom(
@@ -663,7 +718,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => handleImagePick(ImageSource.gallery),
+                        onPressed: isScanning ? null : () => handleImagePick(ImageSource.gallery),
                         icon: const Icon(Icons.photo_library, color: AppTheme.strongSaffron, size: 18),
                         label: const Text('Upload Photo', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.primaryDark)),
                         style: OutlinedButton.styleFrom(
