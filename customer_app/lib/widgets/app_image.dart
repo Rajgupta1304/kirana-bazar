@@ -40,9 +40,9 @@ class AppImage extends StatelessWidget {
   int _computeCacheWidth(BuildContext context) {
     final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 2.0;
     if (width != null && width!.isFinite && width! > 0) {
-      return (width! * dpr).round().clamp(120, 720);
+      return (width! * dpr).round().clamp(120, 1080);
     }
-    return 440; // Fast decode for product cards & thumbnails without blowing UI thread
+    return 480; // Fast decode for product cards & thumbnails without blowing UI thread
   }
 
   Widget _buildImage(BuildContext context) {

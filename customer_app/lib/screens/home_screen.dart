@@ -772,19 +772,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildBannerCarousel() {
     if (banners.isEmpty) return const SizedBox.shrink();
+    final bannerWidth = MediaQuery.of(context).size.width - 28;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
       child: Column(
         children: [
           SizedBox(
-            height: 120,
+            height: 186,
             child: PageView.builder(
               controller: _bannerPageController,
               onPageChanged: (idx) => setState(() => _currentBannerIndex = idx),
               itemCount: banners.length,
               itemBuilder: (context, index) {
                 final b = banners[index];
+                final isCustomUploadedBanner =
+                    b.image.contains('/api/banners/') || b.image.startsWith('data:image/');
                 return GestureDetector(
                   onTap: () {
                     final targetVal = b.targetValue.trim();
@@ -800,105 +803,111 @@ class _HomeScreenState extends State<HomeScreen> {
                         searchQuery = targetVal;
                         _searchController.text = targetVal;
                       });
+                      context.read<CartProvider>().setHomeSearchQuery(targetVal);
                     }
                   },
                   child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppTheme.saffronBorder.withOpacity(0.5), width: 1),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        )
+                          color: AppTheme.strongSaffron.withOpacity(0.14),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
+                        ),
                       ],
                     ),
                     child: ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        AppImage(
-                          imageUrl: b.image,
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                          errorWidget: Container(
-                            decoration: const BoxDecoration(gradient: AppTheme.heroGradient),
-                            child: const Icon(Icons.campaign, color: Colors.white, size: 40),
-                          ),
-                        ),
-                        Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Colors.black.withOpacity(0.75),
-                                Colors.black.withOpacity(0.2),
-                                Colors.transparent,
-                              ],
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
+                      borderRadius: BorderRadius.circular(20),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          AppImage(
+                            imageUrl: b.image,
+                            fit: BoxFit.cover,
+                            width: bannerWidth,
+                            height: 186,
+                            errorWidget: Container(
+                              decoration: const BoxDecoration(gradient: AppTheme.heroGradient),
+                              child: const Icon(Icons.campaign, color: Colors.white, size: 44),
                             ),
                           ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                b.title,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -0.3,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              if (b.subtitle.isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  b.subtitle,
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                              const SizedBox(height: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.strongSaffron,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      'Order Now',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    SizedBox(width: 4),
-                                    Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 13),
+                          // Only draw dark text overlay on stock photos; keep uploaded custom ad banners 100% clean & unobstructed
+                          if (!isCustomUploadedBanner) ...[
+                            Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    Colors.black.withOpacity(0.72),
+                                    Colors.black.withOpacity(0.18),
+                                    Colors.transparent,
                                   ],
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(18),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    b.title,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.3,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  if (b.subtitle.isNotEmpty) ...[
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      b.subtitle,
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                  const SizedBox(height: 12),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.strongSaffron,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          'Order Now',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        SizedBox(width: 4),
+                                        Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 15),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
                 );
@@ -906,7 +915,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           if (banners.length > 1) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: banners.asMap().entries.map((entry) {
@@ -914,11 +923,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 return AnimatedContainer(
                   duration: const Duration(milliseconds: 250),
                   margin: const EdgeInsets.symmetric(horizontal: 3),
-                  width: isSelected ? 16 : 6,
-                  height: 6,
+                  width: isSelected ? 20 : 7,
+                  height: 7,
                   decoration: BoxDecoration(
-                    color: isSelected ? AppTheme.strongSaffron : Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(3),
+                    color: isSelected ? AppTheme.strongSaffron : AppTheme.saffronBorder,
+                    borderRadius: BorderRadius.circular(4),
                   ),
                 );
               }).toList(),
@@ -1242,16 +1251,54 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
 
-                    // AllBlink-style Promo Banner + 4x2 Circular Category Grid on Home
+                    // AllBlink-style Promo Banner + Shop by Category Section + 4x2 Circular Grid
                     if (selectedCategory == 'ALL' && searchQuery.trim().isEmpty) ...[
                       SliverToBoxAdapter(
                         child: _buildBannerCarousel(),
                       ),
 
+                      if (displayCategories.isNotEmpty)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Shop by Category',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w900,
+                                    color: AppTheme.textPrimary,
+                                    letterSpacing: -0.3,
+                                  ),
+                                ),
+                                GestureDetector(
+                                  onTap: () => cart.goToCategories(),
+                                  child: const Row(
+                                    children: [
+                                      Text(
+                                        'View All',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppTheme.strongSaffron,
+                                        ),
+                                      ),
+                                      SizedBox(width: 2),
+                                      Icon(Icons.arrow_forward_rounded, size: 15, color: AppTheme.strongSaffron),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
                       // 4-Column Circular Category Grid with Enhanced Readability (2-line crisp labels)
                       if (displayCategories.isNotEmpty)
                         SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
                           sliver: SliverGrid(
                             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 4,
