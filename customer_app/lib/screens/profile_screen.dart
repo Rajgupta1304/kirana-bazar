@@ -726,9 +726,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
       leading: Icon(icon, color: AppTheme.textPrimary, size: 22),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppTheme.textPrimary)),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: AppTheme.textPrimary)),
       subtitle: subtitle != null && subtitle.isNotEmpty
-          ? Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary))
+          ? Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary))
           : null,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

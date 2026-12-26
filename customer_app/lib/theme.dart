@@ -83,10 +83,18 @@ class AppTheme {
         iconTheme: IconThemeData(color: textPrimary),
         titleTextStyle: TextStyle(
           color: textPrimary,
-          fontSize: 18,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.3,
+          fontSize: 20,
+          fontWeight: FontWeight.w900,
+          letterSpacing: -0.4,
         ),
+      ),
+      textTheme: const TextTheme(
+        headlineSmall: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: textPrimary, letterSpacing: -0.4),
+        titleLarge: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: textPrimary, letterSpacing: -0.3),
+        titleMedium: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: textPrimary),
+        bodyLarge: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: textPrimary),
+        bodyMedium: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: textPrimary),
+        labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: textPrimary),
       ),
       cardTheme: CardTheme(
         color: surface,
@@ -139,8 +147,8 @@ class AppTheme {
         unselectedItemColor: textSecondary,
         type: BottomNavigationBarType.fixed,
         elevation: 12,
-        selectedLabelStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
-        unselectedLabelStyle: TextStyle(fontWeight: FontWeight.w500, fontSize: 11),
+        selectedLabelStyle: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+        unselectedLabelStyle: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5),
       ),
     );
   }

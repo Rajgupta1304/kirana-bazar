@@ -1000,7 +1000,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                             children: [
                                               const Text(
                                                 'Deliver to · 8 mins',
-                                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppTheme.textSecondary),
+                                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
                                               ),
                                               Row(
                                                 children: [
@@ -1008,7 +1008,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                     child: Text(
                                                       'Home - ${cart.activeAddress}',
                                                       style: const TextStyle(
-                                                        fontSize: 13.5,
+                                                        fontSize: 14.5,
                                                         fontWeight: FontWeight.w800,
                                                         color: AppTheme.textPrimary,
                                                       ),
@@ -1016,7 +1016,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                       overflow: TextOverflow.ellipsis,
                                                     ),
                                                   ),
-                                                  const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.textPrimary, size: 18),
+                                                  const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.textPrimary, size: 19),
                                                 ],
                                               ),
                                             ],
@@ -1081,14 +1081,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
                             // Clean AllBlink Search Bar (Pure White Card on Warm Cream Background)
                             Container(
-                              height: 46,
+                              height: 48,
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: AppTheme.saffronBorder.withOpacity(0.7)),
+                                border: Border.all(color: AppTheme.saffronBorder.withOpacity(0.75)),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withOpacity(0.03),
+                                    color: Colors.black.withOpacity(0.035),
                                     blurRadius: 8,
                                     offset: const Offset(0, 2),
                                   ),
@@ -1097,8 +1097,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               child: Row(
                                 children: [
                                   const Padding(
-                                    padding: EdgeInsets.only(left: 12, right: 8),
-                                    child: Icon(Icons.search_rounded, color: AppTheme.textSecondary, size: 20),
+                                    padding: EdgeInsets.only(left: 14, right: 8),
+                                    child: Icon(Icons.search_rounded, color: AppTheme.strongSaffron, size: 22),
                                   ),
                                   Expanded(
                                     child: TextField(
@@ -1107,16 +1107,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                         setState(() => searchQuery = val);
                                         cart.setHomeSearchQuery(val);
                                       },
-                                      style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13.5, fontWeight: FontWeight.w500),
+                                      style: const TextStyle(color: AppTheme.textPrimary, fontSize: 14.5, fontWeight: FontWeight.w600),
                                       decoration: const InputDecoration(
-                                        hintText: 'Search fresh products...',
-                                        hintStyle: TextStyle(color: AppTheme.textSecondary, fontSize: 13.5, fontWeight: FontWeight.w400),
+                                        hintText: 'Search milk, atta, rice, snacks...',
+                                        hintStyle: TextStyle(color: AppTheme.textSecondary, fontSize: 14, fontWeight: FontWeight.w500),
                                         border: InputBorder.none,
                                         enabledBorder: InputBorder.none,
                                         focusedBorder: InputBorder.none,
                                         filled: false,
                                         isDense: true,
-                                        contentPadding: EdgeInsets.symmetric(vertical: 10),
+                                        contentPadding: EdgeInsets.symmetric(vertical: 12),
                                       ),
                                     ),
                                   ),
@@ -1193,16 +1193,16 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: _buildBannerCarousel(),
                       ),
 
-                      // 4-Column Circular Cream Category Grid (matching AllBlink Home)
+                      // 4-Column Circular Category Grid with Enhanced Readability (2-line crisp labels)
                       if (displayCategories.isNotEmpty)
                         SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                          padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
                           sliver: SliverGrid(
                             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 4,
-                              childAspectRatio: 0.84,
-                              crossAxisSpacing: 10,
-                              mainAxisSpacing: 10,
+                              childAspectRatio: 0.72,
+                              crossAxisSpacing: 8,
+                              mainAxisSpacing: 12,
                             ),
                             delegate: SliverChildBuilderDelegate(
                               (context, index) {
@@ -1213,24 +1213,25 @@ class _HomeScreenState extends State<HomeScreen> {
                                     child: Column(
                                       children: [
                                         Container(
-                                          width: 58,
-                                          height: 58,
+                                          width: 64,
+                                          height: 64,
                                           decoration: BoxDecoration(
                                             color: Colors.white,
                                             shape: BoxShape.circle,
-                                            border: Border.all(color: AppTheme.saffronBorder.withOpacity(0.6)),
+                                            border: Border.all(color: AppTheme.saffronBorder.withOpacity(0.75), width: 1.2),
                                             boxShadow: [
-                                              BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 6, offset: const Offset(0, 2)),
+                                              BoxShadow(color: AppTheme.strongSaffron.withOpacity(0.08), blurRadius: 8, offset: const Offset(0, 3)),
                                             ],
                                           ),
-                                          child: const Icon(Icons.more_horiz_rounded, color: AppTheme.textPrimary, size: 26),
+                                          child: const Icon(Icons.grid_view_rounded, color: AppTheme.strongSaffron, size: 26),
                                         ),
                                         const SizedBox(height: 6),
                                         const Text(
-                                          'More',
-                                          maxLines: 1,
+                                          'All\nCategories',
+                                          textAlign: TextAlign.center,
+                                          maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary),
+                                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary, height: 1.18),
                                         ),
                                       ],
                                     ),
@@ -1242,14 +1243,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                   child: Column(
                                     children: [
                                       Container(
-                                        width: 58,
-                                        height: 58,
+                                        width: 64,
+                                        height: 64,
                                         decoration: BoxDecoration(
                                           color: Colors.white,
                                           shape: BoxShape.circle,
-                                          border: Border.all(color: AppTheme.saffronBorder.withOpacity(0.6)),
+                                          border: Border.all(color: AppTheme.saffronBorder.withOpacity(0.75), width: 1.2),
                                           boxShadow: [
-                                            BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 6, offset: const Offset(0, 2)),
+                                            BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 3)),
                                           ],
                                         ),
                                         clipBehavior: Clip.antiAlias,
@@ -1258,19 +1259,21 @@ class _HomeScreenState extends State<HomeScreen> {
                                           child: cat.image.isNotEmpty
                                               ? AppImage(
                                                   imageUrl: cat.image,
+                                                  width: 56,
+                                                  height: 56,
                                                   fit: BoxFit.cover,
-                                                  errorWidget: Icon(_resolveCategoryIcon(cat.name), color: AppTheme.strongSaffron, size: 26),
+                                                  errorWidget: Icon(_resolveCategoryIcon(cat.name), color: AppTheme.strongSaffron, size: 28),
                                                 )
-                                              : Icon(_resolveCategoryIcon(cat.name), color: AppTheme.strongSaffron, size: 26),
+                                              : Icon(_resolveCategoryIcon(cat.name), color: AppTheme.strongSaffron, size: 28),
                                         ),
                                       ),
                                       const SizedBox(height: 6),
                                       Text(
                                         cat.name,
                                         textAlign: TextAlign.center,
-                                        maxLines: 1,
+                                        maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary),
+                                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary, height: 1.18),
                                       ),
                                     ],
                                   ),
@@ -1299,7 +1302,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                           : (selectedCategory != 'ALL'
                                               ? (categories.cast<Category?>().firstWhere((c) => c?.id == selectedCategory, orElse: () => null)?.name ?? 'Category Items')
                                               : 'Best Deals for You'),
-                                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppTheme.textPrimary, letterSpacing: -0.3),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -1333,9 +1336,17 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ],
                               ),
                             ),
-                            Text(
-                              '${filteredProducts.length} items',
-                              style: const TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.bold, fontSize: 13),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: AppTheme.saffronBorder),
+                              ),
+                              child: Text(
+                                '${filteredProducts.length} items',
+                                style: const TextStyle(color: AppTheme.primaryDark, fontWeight: FontWeight.w800, fontSize: 12.5),
+                              ),
                             ),
                           ],
                         ),
@@ -1349,7 +1360,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         sliver: SliverGrid(
                           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 2,
-                            childAspectRatio: 0.64,
+                            childAspectRatio: 0.59,
                             crossAxisSpacing: 12,
                             mainAxisSpacing: 14,
                           ),
@@ -1450,7 +1461,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         sliver: SliverGrid(
                           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 2,
-                            childAspectRatio: 0.64,
+                            childAspectRatio: 0.59,
                             crossAxisSpacing: 12,
                             mainAxisSpacing: 14,
                           ),
@@ -2030,30 +2041,41 @@ class _ProductCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                      height: 1.2,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14.5,
+                      height: 1.22,
                       color: AppTheme.textPrimary,
+                      letterSpacing: -0.2,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
+                  Text(
+                    product.unit,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 5),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       Text(
                         priceStr,
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: AppTheme.textPrimary),
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5, color: AppTheme.textPrimary),
                       ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          product.unit,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.w500),
+                      if (product.mrp > product.price) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          '₹${product.mrp.truncateToDouble() == product.mrp ? product.mrp.toInt() : product.mrp.toStringAsFixed(0)}',
+                          style: const TextStyle(
+                            decoration: TextDecoration.lineThrough,
+                            color: AppTheme.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                   if (discountPct > 0) ...[
@@ -2062,7 +2084,7 @@ class _ProductCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                       decoration: BoxDecoration(
                         color: AppTheme.cardMint,
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(7),
                         border: Border.all(color: const Color(0xFF86EFAC)),
                       ),
                       child: Text(
@@ -2142,7 +2164,7 @@ class _AddToCartButton extends StatelessWidget {
           );
         }
         return SizedBox(
-          height: 34,
+          height: 37,
           child: ElevatedButton(
             onPressed: () {
               if (cart.items.isNotEmpty && cart.items.first.product.storeId != product.storeId) {
@@ -2177,7 +2199,7 @@ class _AddToCartButton extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             ),
-            child: const Text('Add +', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+            child: const Text('Add +', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
           ),
         );
       },

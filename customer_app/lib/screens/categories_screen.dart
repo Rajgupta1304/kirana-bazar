@@ -473,10 +473,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     sliver: SliverGrid(
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 4,
-                        childAspectRatio: 0.72,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 12,
+                        crossAxisCount: 3,
+                        childAspectRatio: 0.78,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 14,
                       ),
                       delegate: SliverChildBuilderDelegate(
                         (context, index) => _CategoryGridCard(category: groceryCategories[index]),
@@ -506,10 +506,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     sliver: SliverGrid(
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 4,
-                        childAspectRatio: 0.72,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 12,
+                        crossAxisCount: 3,
+                        childAspectRatio: 0.78,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 14,
                       ),
                       delegate: SliverChildBuilderDelegate(
                         (context, index) => _CategoryGridCard(category: snackCategories[index]),
@@ -539,10 +539,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     sliver: SliverGrid(
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 4,
-                        childAspectRatio: 0.72,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 12,
+                        crossAxisCount: 3,
+                        childAspectRatio: 0.78,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 14,
                       ),
                       delegate: SliverChildBuilderDelegate(
                         (context, index) => _CategoryGridCard(category: otherCategories[index]),
@@ -594,43 +594,45 @@ class _CategoryGridCard extends StatelessWidget {
         children: [
           // AllBlink-style White Circular Category Tile on Cream Background
           Container(
-            width: 66,
-            height: 66,
+            width: 78,
+            height: 78,
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
               border: Border.all(
-                color: isSelected ? AppTheme.strongSaffron : AppTheme.saffronBorder.withOpacity(0.6),
-                width: isSelected ? 2 : 1,
+                color: isSelected ? AppTheme.strongSaffron : AppTheme.saffronBorder.withOpacity(0.75),
+                width: isSelected ? 2.2 : 1.2,
               ),
               boxShadow: [
-                BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 6, offset: const Offset(0, 2)),
+                BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 3)),
               ],
             ),
-            padding: const EdgeInsets.all(5),
+            padding: const EdgeInsets.all(6),
             child: ClipOval(
               child: category.image.isNotEmpty
                   ? AppImage(
                       imageUrl: category.image,
+                      width: 68,
+                      height: 68,
                       fit: BoxFit.cover,
-                      errorWidget: Center(child: Text(category.icon, style: const TextStyle(fontSize: 28))),
+                      errorWidget: Center(child: Text(category.icon, style: const TextStyle(fontSize: 30))),
                     )
-                  : Center(child: Text(category.icon, style: const TextStyle(fontSize: 28))),
+                  : Center(child: Text(category.icon, style: const TextStyle(fontSize: 30))),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           SizedBox(
-            height: 30,
+            height: 36,
             child: Text(
               category.name,
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
                 color: isSelected ? AppTheme.strongSaffron : AppTheme.textPrimary,
-                height: 1.15,
+                height: 1.2,
               ),
             ),
           ),
