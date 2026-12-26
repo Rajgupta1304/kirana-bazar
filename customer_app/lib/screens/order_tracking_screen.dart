@@ -542,7 +542,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with SingleTi
                       child: const Icon(Icons.storefront, color: Colors.white, size: 20),
                     ),
                     const SizedBox(height: 4),
-                    const Text('Dark Store', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0284C7))),
+                    const Text('Store', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.strongSaffron)),
                   ],
                 ),
 

@@ -8,6 +8,7 @@ import '../models.dart';
 import '../theme.dart';
 import '../cart_provider.dart';
 import '../location_service.dart';
+import '../search_engine.dart';
 import '../widgets/app_image.dart';
 import '../widgets/wallet_sheet.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -491,6 +492,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onSearchSelected: (term) {
           _searchController.text = term;
           setState(() => searchQuery = term);
+          context.read<CartProvider>().setHomeSearchQuery(term);
         },
       ),
     );
@@ -498,45 +500,72 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _openImageSearchModal(BuildContext context) async {
     final picker = ImagePicker();
+    final labelCtrl = TextEditingController();
+    String? pickedFileName;
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) {
-          bool isSearching = false;
+          void runVisualQuery(String rawLabel) {
+            final cleaned = GrocerySearchEngine.cleanInput(rawLabel);
+            final finalQuery = cleaned.isNotEmpty ? cleaned : rawLabel.trim();
+            if (finalQuery.isEmpty) return;
 
-          Future<void> performSearch(String hint, {String? base64Data}) async {
-            setModalState(() => isSearching = true);
             final cart = context.read<CartProvider>();
-            final matched = await ApiService.searchByImage(
-              imageBase64: base64Data,
-              visualHint: hint,
-              storeId: cart.selectedStoreId,
-            );
-            if (mounted) {
-              Navigator.pop(ctx);
-              setState(() {
-                if (matched.isNotEmpty) {
-                  products = matched;
-                  searchQuery = hint.isNotEmpty ? hint : 'Visual Search';
-                  _searchController.text = searchQuery;
-                } else {
-                  searchQuery = hint;
-                  _searchController.text = hint;
-                }
-              });
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Visual Search: Found ${matched.length} matching products'),
-                  backgroundColor: const Color(0xFF0C831F),
+            Navigator.pop(ctx);
+            setState(() {
+              searchQuery = finalQuery;
+              _searchController.text = finalQuery;
+            });
+            cart.setHomeSearchQuery(finalQuery);
+
+            final bundle = GrocerySearchEngine.search(finalQuery, products);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  bundle.hasExactMatches
+                      ? 'Found ${bundle.exactMatches.length} matching item(s) for "$finalQuery"'
+                      : '"$finalQuery" is not available — showing similar products',
                 ),
-              );
+                backgroundColor: bundle.hasExactMatches ? AppTheme.accent : AppTheme.strongSaffron,
+              ),
+            );
+          }
+
+          Future<void> handleImagePick(ImageSource source) async {
+            try {
+              final XFile? file = await picker.pickImage(source: source, maxWidth: 800);
+              if (file == null) return;
+              final extracted = GrocerySearchEngine.cleanInput(file.name);
+              // Ignore purely numeric / generic camera names
+              final hasMeaningfulWord = RegExp(r'[a-zA-Z\u0900-\u097F]{3,}').hasMatch(extracted);
+              if (hasMeaningfulWord) {
+                runVisualQuery(extracted);
+              } else {
+                setModalState(() {
+                  pickedFileName = file.name;
+                  if (labelCtrl.text.trim().isNotEmpty) {
+                    runVisualQuery(labelCtrl.text.trim());
+                  }
+                });
+              }
+            } catch (_) {
+              setModalState(() {
+                pickedFileName = 'Photo selected';
+              });
             }
           }
 
           return Container(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.only(
+              top: 20,
+              left: 20,
+              right: 20,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+            ),
             decoration: const BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -570,105 +599,114 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Take a photo or upload product packaging to find items in our store',
+                  'Upload a product photo or enter the product name to find exact & similar items',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
                 ),
-                const SizedBox(height: 20),
-
-                if (isSearching)
-                  const Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Column(
-                      children: [
-                        CircularProgressIndicator(color: AppTheme.blinkitGreen),
-                        SizedBox(height: 12),
-                        Text('Analyzing packaging & visual features...', style: TextStyle(fontWeight: FontWeight.bold)),
-                      ],
+                const SizedBox(height: 14),
+                if (pickedFileName != null)
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppTheme.saffronSoft,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppTheme.saffronBorder),
                     ),
-                  )
-                else ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () async {
-                            try {
-                              final XFile? photo = await picker.pickImage(source: ImageSource.camera, maxWidth: 800);
-                              if (photo != null) {
-                                final bytes = await photo.readAsBytes();
-                                final b64 = base64Encode(bytes);
-                                await performSearch(photo.name, base64Data: b64);
-                              }
-                            } catch (e) {
-                              await performSearch('Groceries');
-                            }
-                          },
-                          icon: const Icon(Icons.photo_camera, color: Colors.white),
-                          label: const Text('Take Photo', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.strongSaffron,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () async {
-                            try {
-                              final XFile? image = await picker.pickImage(source: ImageSource.gallery, maxWidth: 800);
-                              if (image != null) {
-                                final bytes = await image.readAsBytes();
-                                final b64 = base64Encode(bytes);
-                                await performSearch(image.name, base64Data: b64);
-                              }
-                            } catch (e) {
-                              await performSearch('Groceries');
-                            }
-                          },
-                          icon: const Icon(Icons.photo_library, color: AppTheme.strongSaffron),
-                          label: const Text('Upload Photo', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.primaryDark)),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: AppTheme.strongSaffron, width: 1.5),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  const Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'OR SEARCH BY PACKAGING SAMPLES:',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B), letterSpacing: 0.5),
+                    child: const Text(
+                      'Photo uploaded! Type the product name below (e.g. Maggi, Milk, Atta) to search & see similar items:',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.primaryDark),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      'Milk Pouch 🥛',
-                      'Atta Bag 🌾',
-                      'Cooking Oil 🛢️',
-                      'Tea Box ☕',
-                      'Chips Packet 🍿',
-                      'Chocolates 🍫',
-                    ].map((sample) {
-                      final cleanName = sample.split(' ').first;
-                      return ActionChip(
-                        backgroundColor: Colors.grey.shade100,
-                        label: Text(sample, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                        onPressed: () => performSearch(cleanName),
-                      );
-                    }).toList(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: labelCtrl,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: runVisualQuery,
+                        decoration: const InputDecoration(
+                          hintText: 'Product name (e.g. Maggi, Dudh, Atta...)',
+                          prefixIcon: Icon(Icons.search_rounded, size: 20),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      onPressed: () => runVisualQuery(labelCtrl.text),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.strongSaffron,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: const Text('Find', style: TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => handleImagePick(ImageSource.camera),
+                        icon: const Icon(Icons.photo_camera, color: Colors.white, size: 18),
+                        label: const Text('Take Photo', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.strongSaffron,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => handleImagePick(ImageSource.gallery),
+                        icon: const Icon(Icons.photo_library, color: AppTheme.strongSaffron, size: 18),
+                        label: const Text('Upload Photo', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.primaryDark)),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: AppTheme.strongSaffron, width: 1.5),
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'QUICK VISUAL SAMPLES:',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textSecondary, letterSpacing: 0.5),
                   ),
-                ],
-                const SizedBox(height: 10),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    'Maggi 🍜',
+                    'Milk 🥛',
+                    'Atta 🌾',
+                    'Oil 🛢️',
+                    'Tea ☕',
+                    'Chips 🍿',
+                    'Biscuits 🍪',
+                    'Rice 🍚',
+                  ].map((sample) {
+                    final cleanName = sample.split(' ').first;
+                    return ActionChip(
+                      backgroundColor: AppTheme.saffronSoft,
+                      side: const BorderSide(color: AppTheme.saffronBorder),
+                      label: Text(sample, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AppTheme.textPrimary)),
+                      onPressed: () => runVisualQuery(cleanName),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 8),
               ],
             ),
           );
@@ -843,12 +881,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final displayCategories = cart.categories.isNotEmpty ? cart.categories : categories;
 
     var filteredProducts = products;
-    if (searchQuery.trim().isNotEmpty) {
-      final qTokens = searchQuery.trim().toLowerCase().split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
-      filteredProducts = filteredProducts.where((p) {
-        final searchable = '${p.name} ${p.categoryName} ${p.unit}'.toLowerCase();
-        return qTokens.every((tok) => searchable.contains(tok));
-      }).toList();
+    List<Product> similarProducts = const [];
+    final isSearching = searchQuery.trim().isNotEmpty;
+
+    if (isSearching) {
+      final bundle = GrocerySearchEngine.search(searchQuery, products);
+      filteredProducts = bundle.exactMatches;
+      similarProducts = bundle.similarProducts;
     } else if (selectedCategory != 'ALL') {
       filteredProducts = filteredProducts.where((p) {
         if (p.categoryId == selectedCategory) return true;
@@ -1303,14 +1342,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
 
-                    // Product Grid or Empty State
+                    // Product Grid or Unavailable Notice
                     if (filteredProducts.isNotEmpty)
                       SliverPadding(
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         sliver: SliverGrid(
                           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 2,
-                            childAspectRatio: 0.66,
+                            childAspectRatio: 0.64,
                             crossAxisSpacing: 12,
                             mainAxisSpacing: 14,
                           ),
@@ -1323,49 +1362,55 @@ class _HomeScreenState extends State<HomeScreen> {
                     else
                       SliverToBoxAdapter(
                         child: Container(
-                          margin: const EdgeInsets.all(24),
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+                          margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.grey.shade200),
+                            border: Border.all(color: AppTheme.saffronBorder),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.02),
+                                color: Colors.black.withOpacity(0.03),
                                 blurRadius: 10,
-                                offset: const Offset(0, 4),
+                                offset: const Offset(0, 3),
                               ),
                             ],
                           ),
                           child: Column(
                             children: [
-                              const Icon(Icons.inventory_2_outlined, size: 52, color: AppTheme.textSecondary),
-                              const SizedBox(height: 12),
-                              const Text(
-                                'No products found',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: const BoxDecoration(color: AppTheme.saffronSoft, shape: BoxShape.circle),
+                                child: const Icon(Icons.search_off_rounded, size: 34, color: AppTheme.strongSaffron),
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 10),
                               Text(
-                                searchQuery.isNotEmpty
-                                    ? 'No items matched "$searchQuery". Try searching something else.'
-                                    : 'No items found in this section.',
+                                isSearching
+                                    ? '"${searchQuery.trim()}" is not available'
+                                    : 'No products found',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
                               ),
-                              const SizedBox(height: 16),
-                              ElevatedButton.icon(
+                              const SizedBox(height: 5),
+                              Text(
+                                isSearching
+                                    ? 'We currently don\'t have "${searchQuery.trim()}" in stock. Check out similar products below!'
+                                    : 'No items found in this category.',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12.5),
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton.icon(
                                 onPressed: () {
-                                  cart.setSelectedCategory('ALL');
+                                  _searchController.clear();
+                                  cart.resetHomeFilters();
                                   setState(() => searchQuery = '');
-                                  loadData();
                                 },
-                                icon: const Icon(Icons.refresh, size: 16),
-                                label: const Text('Reset & Show All Items'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.blinkitGreen,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                icon: const Icon(Icons.refresh, size: 15, color: AppTheme.strongSaffron),
+                                label: const Text('Show All Products', style: TextStyle(color: AppTheme.primaryDark, fontWeight: FontWeight.w800)),
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(color: AppTheme.strongSaffron),
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                 ),
                               ),
@@ -1373,6 +1418,49 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ),
+
+                    // Blinkit-style "Similar Products You May Like" Section when searching (brand or unavailable item)
+                    if (isSearching && similarProducts.isNotEmpty) ...[
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Row(
+                                children: [
+                                  Icon(Icons.auto_awesome_rounded, size: 18, color: AppTheme.strongSaffron),
+                                  SizedBox(width: 6),
+                                  Text(
+                                    'Similar Products',
+                                    style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
+                                  ),
+                                ],
+                              ),
+                              Text(
+                                '${similarProducts.length} suggestions',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        sliver: SliverGrid(
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            childAspectRatio: 0.64,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 14,
+                          ),
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) => _ProductCard(product: similarProducts[index]),
+                            childCount: similarProducts.length,
+                          ),
+                        ),
+                      ),
+                    ],
                     SliverToBoxAdapter(child: SizedBox(height: cart.totalItems > 0 ? 120 : 60)),
                   ],
                 ),
@@ -1899,19 +1987,6 @@ class _ProductCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (product.stock <= 0)
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppTheme.discountCoral,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text('OUT OF STOCK', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800)),
-                      ),
-                    ),
                   if (product.isAnimation)
                     Positioned(
                       top: 8,
@@ -1929,12 +2004,27 @@ class _ProductCard extends StatelessWidget {
               ),
             ),
 
-            // Product Details + Fresh Green Discount Pill + Full-Width Saffron "Add +" Button
+            // Product Details + Clean "Out of stock" / Prominent Discount Pill + Saffron "Add +" Button
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (product.stock <= 0) ...[
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: const Color(0xFFFCA5A5)),
+                      ),
+                      child: const Text(
+                        'Out of stock',
+                        style: TextStyle(color: AppTheme.discountCoral, fontSize: 11, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
                   Text(
                     product.name,
                     maxLines: 2,
@@ -1953,7 +2043,7 @@ class _ProductCard extends StatelessWidget {
                     children: [
                       Text(
                         priceStr,
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppTheme.textPrimary),
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: AppTheme.textPrimary),
                       ),
                       const SizedBox(width: 4),
                       Expanded(
@@ -1967,16 +2057,17 @@ class _ProductCard extends StatelessWidget {
                     ],
                   ),
                   if (discountPct > 0) ...[
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                       decoration: BoxDecoration(
                         color: AppTheme.cardMint,
-                        borderRadius: BorderRadius.circular(5),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: const Color(0xFF86EFAC)),
                       ),
                       child: Text(
                         '$discountPct% OFF',
-                        style: const TextStyle(color: AppTheme.accent, fontSize: 10, fontWeight: FontWeight.w800),
+                        style: const TextStyle(color: AppTheme.accent, fontSize: 12.5, fontWeight: FontWeight.w900, letterSpacing: 0.2),
                       ),
                     ),
                   ],
@@ -2045,8 +2136,8 @@ class _AddToCartButton extends StatelessWidget {
               border: Border.all(color: const Color(0xFFFCA5A5)),
             ),
             child: const Text(
-              'Out of Stock',
-              style: TextStyle(color: AppTheme.discountCoral, fontWeight: FontWeight.w700, fontSize: 11),
+              'Out of stock',
+              style: TextStyle(color: AppTheme.discountCoral, fontWeight: FontWeight.w700, fontSize: 11.5),
             ),
           );
         }

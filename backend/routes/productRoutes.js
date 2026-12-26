@@ -697,16 +697,19 @@ router.patch('/:id/stock', authMiddleware, requireShopkeeper, async (req, res) =
   }
 });
 
-// POST /api/products/image-search (Visual / Image Search)
+// POST /api/products/image-search (Smart Visual / Image Search with Hinglish synonyms + Similar Products)
 router.post('/image-search', async (req, res) => {
   try {
-    const { image, storeId, visualHint } = req.body;
+    const { storeId, visualHint } = req.body;
     let targetStoreId = storeId || 'store_1';
 
     let allProds = [];
     if (isMongoConnected) {
-      const inventories = await StoreInventory.find({ storeId: targetStoreId, isAvailable: { $ne: false } });
-      const products = await Product.find().sort({ createdAt: -1 });
+      const inventories = await StoreInventory.find({ storeId: targetStoreId, isAvailable: { $ne: false } }).lean();
+      const products = await Product.aggregate([
+        { $sort: { createdAt: -1 } },
+        ...LIGHTWEIGHT_PRODUCT_PIPELINE
+      ]);
       allProds = products.map(prod => {
         const inv = inventories.find(i => i.productId === prod.id);
         return {
@@ -727,43 +730,75 @@ router.post('/image-search', async (req, res) => {
       allProds = memoryProducts;
     }
 
-    // Extract search keywords from visual hint or image filename
-    let queryKeywords = [];
-    if (visualHint && typeof visualHint === 'string') {
-      queryKeywords = visualHint.toLowerCase().split(/\s+/).filter(Boolean);
+    const rawHint = String(visualHint || '').trim();
+    const cleanedName = rawHint
+      .replace(/\.[a-zA-Z0-9]{2,5}$/g, '')
+      .replace(/^(img|pxl|cap|dcim|photo|image|screenshot|scaled_image_picker)[_\-\d\s]*/i, '')
+      .replace(/[_\-]+/g, ' ')
+      .trim();
+
+    const SYNONYM_GROUPS = [
+      ['milk', 'dudh', 'doodh', 'dairy', 'amul', 'paneer', 'dahi', 'curd'],
+      ['maggi', 'maggie', 'noodle', 'noodles', 'pasta', 'yippee', 'instant', 'macaroni', 'snacks', 'munchies'],
+      ['atta', 'aata', 'flour', 'wheat', 'chakki', 'maida', 'besan', 'rice', 'chawal', 'dal', 'daal'],
+      ['oil', 'tel', 'tail', 'mustard', 'sarson', 'refined', 'ghee', 'fortune'],
+      ['sugar', 'cheeni', 'chini', 'suger', 'shakar', 'salt', 'namak', 'tata'],
+      ['tea', 'chai', 'chay', 'coffee'],
+      ['chips', 'namkeen', 'bhujia', 'bhujiya', 'bikaji', 'sev', 'snacks', 'munchies', 'kurkure', 'lays', 'kuch'],
+      ['biscuit', 'biskut', 'rusk', 'parle', 'bread', 'bakery', 'cookies', 'cake'],
+      ['coke', 'coca', 'cola', 'pepsi', 'sprite', 'drink', 'cold', 'juice', 'soda', 'beverage'],
+      ['vegetable', 'sabzi', 'sabji', 'tomato', 'tamatar', 'potato', 'aloo', 'onion', 'pyaz', 'fruit', 'apple', 'seb', 'banana', 'kela']
+    ];
+
+    const queryTokens = cleanedName.toLowerCase().split(/\s+/).filter(t => t.length >= 2);
+    const expandedTokens = new Set(queryTokens);
+    for (const tok of queryTokens) {
+      for (const group of SYNONYM_GROUPS) {
+        if (group.some(g => g === tok || g.includes(tok) || tok.includes(g))) {
+          group.forEach(g => expandedTokens.add(g));
+        }
+      }
     }
 
-    // Keyword matching patterns for common grocery visual entities
-    const VISUAL_ENTITY_MAP = {
-      milk: ['milk', 'dairy', 'amul', 'curd', 'paneer'],
-      bread: ['bread', 'bakery', 'toast', 'harvest'],
-      egg: ['egg', 'eggs', 'poultry'],
-      tomato: ['tomato', 'tomatoes', 'vegetables', 'red'],
-      broccoli: ['broccoli', 'green', 'vegetable'],
-      chips: ['chips', 'potato', 'masala', 'snacks', 'lay', 'kurkure', 'doritos'],
-      coke: ['coca', 'cola', 'soda', 'drink', 'beverage', 'zero'],
-      dal: ['dal', 'pulses', 'atta', 'rice', 'grains'],
-      vegetable: ['vegetable', 'tomato', 'broccoli', 'potato', 'onion']
-    };
+    const exactMatches = [];
+    const similarProducts = [];
 
-    let matchedProducts = [];
-    if (queryKeywords.length > 0) {
-      matchedProducts = allProds.filter(prod => {
+    if (queryTokens.length > 0) {
+      for (const prod of allProds) {
         const nameLower = (prod.name || '').toLowerCase();
         const catLower = (prod.categoryName || '').toLowerCase();
-        return queryKeywords.some(kw => nameLower.includes(kw) || catLower.includes(kw));
-      });
-    }
-
-    // If no direct keyword or generic visual search, match top relevant in-store items
-    if (matchedProducts.length === 0) {
-      matchedProducts = allProds.slice(0, 8);
+        const isDirect = queryTokens.some(t => nameLower.includes(t));
+        const isRelated = Array.from(expandedTokens).some(t => nameLower.includes(t) || catLower.includes(t));
+        if (isDirect) {
+          exactMatches.push(prod);
+        } else if (isRelated) {
+          similarProducts.push(prod);
+        }
+      }
+      if (exactMatches.length > 0) {
+        const matchedCats = new Set(exactMatches.map(p => (p.categoryId || p.categoryName || '').toLowerCase()));
+        const exactIds = new Set(exactMatches.map(p => p.id));
+        const simIds = new Set(similarProducts.map(p => p.id));
+        for (const prod of allProds) {
+          if (exactIds.has(prod.id) || simIds.has(prod.id)) continue;
+          const catKey = (prod.categoryId || prod.categoryName || '').toLowerCase();
+          if (matchedCats.has(catKey)) similarProducts.push(prod);
+        }
+      }
+      if (similarProducts.length === 0 && exactMatches.length === 0) {
+        similarProducts.push(...allProds.slice(0, 6));
+      }
+    } else {
+      similarProducts.push(...allProds.slice(0, 8));
     }
 
     return res.json({
       success: true,
-      totalMatches: matchedProducts.length,
-      products: matchedProducts
+      detectedName: cleanedName,
+      isAvailable: exactMatches.length > 0,
+      totalMatches: exactMatches.length,
+      products: exactMatches,
+      similarProducts: similarProducts.slice(0, 8)
     });
   } catch (err) {
     res.status(500).json({ error: err.message });

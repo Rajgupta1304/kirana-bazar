@@ -7,6 +7,7 @@ import DeliveryTask from '../models/DeliveryTask.js';
 import Product from '../models/Product.js';
 import Coupon from '../models/Coupon.js';
 import PriceChangeRequest from '../models/PriceChangeRequest.js';
+import Counter from '../models/Counter.js';
 import { isMongoConnected } from '../db/connect.js';
 import { createNotification } from './notificationRoutes.js';
 import { calculateCouponDiscount } from './couponRoutes.js';
@@ -15,7 +16,32 @@ import { emitRealtimeEvent } from '../utils/realtime.js';
 
 const router = express.Router();
 
-const genOrderId = () => `ORD-${Date.now().toString().slice(-6)}${Math.floor(10 + Math.random() * 90)}`;
+// Logical sequential order ID generator (ORD-1001, ORD-1002, ORD-1003...)
+let memoryOrderSeq = 1000;
+async function genOrderId() {
+  if (isMongoConnected) {
+    try {
+      const counter = await Counter.findOneAndUpdate(
+        { _id: 'order_seq' },
+        { $inc: { seq: 1 } },
+        { new: true, upsert: true, setDefaultsOnInsert: true }
+      );
+      if (counter && counter.seq) {
+        if (counter.seq < 1001) {
+          const bumped = await Counter.findOneAndUpdate(
+            { _id: 'order_seq' },
+            { $set: { seq: 1001 } },
+            { new: true }
+          );
+          return `ORD-${String(bumped.seq).padStart(4, '0')}`;
+        }
+        return `ORD-${String(counter.seq).padStart(4, '0')}`;
+      }
+    } catch (_) {}
+  }
+  memoryOrderSeq += 1;
+  return `ORD-${String(memoryOrderSeq).padStart(4, '0')}`;
+}
 const genTaskId = () => `DTK-${Date.now().toString().slice(-6)}${Math.floor(10 + Math.random() * 90)}`;
 
 function sanitizeOrderForUser(orderDoc, user) {
@@ -201,7 +227,7 @@ router.post('/', authMiddleware, async (req, res) => {
     const deliveryFee = totalAmount >= 500 ? 0 : 15;
     const preWalletTotal = Math.max(0, totalAmount - discountAmount + deliveryFee + safeTip);
     let walletUsed = 0;
-    const orderId = genOrderId();
+    const orderId = await genOrderId();
 
     // Atomic Kirana Cash Wallet deduction if requested
     if (useWallet || safePayment === 'WALLET') {

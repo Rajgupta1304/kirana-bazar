@@ -664,7 +664,7 @@ class _CartScreenState extends State<CartScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Order #${order.id} · ₹${order.grandTotal.toStringAsFixed(0)} (${order.paymentMethod})\nYour dark store is packing items for 8-min dispatch.',
+                          'Order #${order.id} · ₹${order.grandTotal.toStringAsFixed(0)} (${order.paymentMethod})\nYour store is packing items for 8-min dispatch.',
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
                         ),
