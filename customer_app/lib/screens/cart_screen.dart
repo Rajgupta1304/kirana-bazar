@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../cart_provider.dart';
+import '../app_localizations.dart';
 import '../theme.dart';
 import '../api_service.dart';
 import '../widgets/app_image.dart';
@@ -83,16 +84,16 @@ class _CartScreenState extends State<CartScreen> {
     if (cart.items.isEmpty) {
       return Scaffold(
         backgroundColor: AppTheme.background,
-        appBar: AppBar(title: const Text('Checkout')),
+        appBar: AppBar(title: Text(context.tr('checkout'))),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(Icons.shopping_bag_outlined, size: 80, color: Colors.grey.shade300),
               const SizedBox(height: 16),
-              const Text('Your cart is empty', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+              Text(context.tr('cart_empty'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
               const SizedBox(height: 8),
-              Text('Browse fresh groceries and add them to cart', style: TextStyle(color: Colors.grey.shade600)),
+              Text(context.tr('cart_empty_sub'), style: TextStyle(color: Colors.grey.shade600)),
               const SizedBox(height: 20),
               ElevatedButton(
                 onPressed: () => cart.goToHome(),
@@ -101,7 +102,7 @@ class _CartScreenState extends State<CartScreen> {
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
-                child: const Text('Explore Products', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: Text(context.tr('explore_products'), style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
           ),
@@ -120,7 +121,7 @@ class _CartScreenState extends State<CartScreen> {
 
     return Scaffold(
       backgroundColor: AppTheme.background,
-      appBar: AppBar(title: const Text('Checkout')),
+      appBar: AppBar(title: Text(context.tr('checkout'))),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
@@ -141,7 +142,7 @@ class _CartScreenState extends State<CartScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Delivery in 8-10 mins', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                          Text(context.tr('delivery_in_mins'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                           Text(
                             'Shipment of ${cart.totalItems} item${cart.totalItems == 1 ? '' : 's'}',
                             style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
@@ -247,11 +248,11 @@ class _CartScreenState extends State<CartScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(
+                        Row(
                           children: [
-                            Icon(Icons.local_offer_outlined, size: 18, color: AppTheme.accent),
-                            SizedBox(width: 8),
-                            Text('Apply Coupon / Promo Code', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                            const Icon(Icons.local_offer_outlined, size: 18, color: AppTheme.accent),
+                            const SizedBox(width: 8),
+                            Text(context.tr('apply_coupon'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
                           ],
                         ),
                         const SizedBox(height: 10),
@@ -332,7 +333,7 @@ class _CartScreenState extends State<CartScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Tip Your Delivery Partner', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                        Text(context.tr('tip_partner'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
@@ -347,7 +348,7 @@ class _CartScreenState extends State<CartScreen> {
                           }).toList(),
                         ),
                         const SizedBox(height: 12),
-                        const Text('Delivery Instructions', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                        Text(context.tr('delivery_instructions'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
@@ -400,7 +401,7 @@ class _CartScreenState extends State<CartScreen> {
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        const Text('Use Kirana Cash Wallet', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AppTheme.textPrimary)),
+                                        Text(context.tr('use_wallet'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AppTheme.textPrimary)),
                                         Text(
                                           walletAvail > 0
                                               ? 'Available: ₹${walletAvail.toStringAsFixed(0)} (can combine with COD / UPI)'
@@ -490,7 +491,7 @@ class _CartScreenState extends State<CartScreen> {
                                       children: [
                                         Icon(Icons.payments_outlined, size: 17, color: _paymentMethod == 'COD' ? AppTheme.strongSaffron : AppTheme.textSecondary),
                                         const SizedBox(width: 6),
-                                        Text('Cash on Delivery', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: _paymentMethod == 'COD' ? AppTheme.textPrimary : AppTheme.textSecondary)),
+                                        Text(context.tr('cod'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: _paymentMethod == 'COD' ? AppTheme.textPrimary : AppTheme.textSecondary)),
                                       ],
                                     ),
                                   ),
@@ -513,7 +514,7 @@ class _CartScreenState extends State<CartScreen> {
                                       children: [
                                         Icon(Icons.qr_code_2_rounded, size: 17, color: _paymentMethod == 'UPI' ? AppTheme.strongSaffron : AppTheme.textSecondary),
                                         const SizedBox(width: 6),
-                                        Text('UPI / Online', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: _paymentMethod == 'UPI' ? AppTheme.textPrimary : AppTheme.textSecondary)),
+                                        Text(context.tr('upi'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: _paymentMethod == 'UPI' ? AppTheme.textPrimary : AppTheme.textSecondary)),
                                       ],
                                     ),
                                   ),
@@ -528,7 +529,7 @@ class _CartScreenState extends State<CartScreen> {
                   const SizedBox(height: 14),
 
                   // Bill Details
-                  const Text('Bill Details', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  Text(context.tr('bill_details'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                   const SizedBox(height: 10),
                   Container(
                     padding: const EdgeInsets.all(16),
@@ -573,7 +574,7 @@ class _CartScreenState extends State<CartScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('To Pay', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                            Text(context.tr('to_pay'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                             Text('₹${grandTotal.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
                           ],
                         ),
@@ -731,11 +732,11 @@ class _CartScreenState extends State<CartScreen> {
                   ),
                 ],
               ),
-              const Row(
+              Row(
                 children: [
-                  Text('Place Order', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                  SizedBox(width: 8),
-                  Icon(Icons.arrow_forward_ios, size: 16),
+                  Text(context.tr('place_order'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  const SizedBox(width: 8),
+                  const Icon(Icons.arrow_forward_ios, size: 16),
                 ],
               ),
             ],

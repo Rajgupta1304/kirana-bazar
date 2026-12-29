@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import '../cart_provider.dart';
+import '../app_localizations.dart';
 import '../api_service.dart';
 import '../location_service.dart';
 import '../theme.dart';
@@ -609,14 +610,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // Clean AllBlink-style Menu Rows
                   _buildMenuItem(
                     icon: Icons.inventory_2_outlined,
-                    title: 'My Orders',
-                    subtitle: 'Track live dispatch or view past orders',
+                    title: context.tr('my_orders'),
+                    subtitle: context.tr('orders_sub'),
                     onTap: () => context.read<CartProvider>().goToOrders(),
                   ),
                   _buildMenuItem(
                     icon: Icons.account_balance_wallet_outlined,
-                    title: 'My Wallet',
-                    subtitle: 'Kirana Cash balance & history',
+                    title: context.tr('my_wallet'),
+                    subtitle: context.tr('wallet_sub'),
                     trailingBadge: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                       decoration: BoxDecoration(
@@ -632,21 +633,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onTap: () => showKiranaWalletSheet(context),
                   ),
                   _buildMenuItem(
+                    icon: Icons.translate_rounded,
+                    title: context.tr('language'),
+                    subtitle: context.tr('language_sub'),
+                    trailingBadge: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppTheme.saffronSoft,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppTheme.saffronBorder),
+                      ),
+                      child: Text(
+                        AppLocalizations.getOption(context.watch<CartProvider>().languageCode).nativeName,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.strongSaffron),
+                      ),
+                    ),
+                    onTap: () => showLanguagePickerSheet(context),
+                  ),
+                  _buildMenuItem(
                     icon: Icons.location_on_outlined,
-                    title: 'Addresses',
+                    title: context.tr('addresses'),
                     subtitle: user.address,
                     onTap: () => _showAddressDialog(user),
                   ),
                   _buildMenuItem(
                     icon: Icons.person_outline_rounded,
-                    title: 'Edit Profile',
-                    subtitle: 'Update name & mobile number',
+                    title: context.tr('edit_profile'),
+                    subtitle: context.tr('edit_profile_sub'),
                     onTap: () => _showEditProfileDialog(user),
                   ),
                   _buildMenuItem(
                     icon: Icons.headset_mic_outlined,
-                    title: 'Help & Support',
-                    subtitle: '24/7 Helpline, chat and FAQs',
+                    title: context.tr('help_support'),
+                    subtitle: context.tr('help_sub'),
                     onTap: _showHelpSupportDialog,
                   ),
 
@@ -680,9 +699,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     },
                     contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     leading: const Icon(Icons.logout_rounded, size: 22, color: AppTheme.discountCoral),
-                    title: const Text(
-                      'Sign Out',
-                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppTheme.discountCoral),
+                    title: Text(
+                      context.tr('sign_out'),
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppTheme.discountCoral),
                     ),
                   ),
                 ],

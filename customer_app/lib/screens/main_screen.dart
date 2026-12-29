@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../cart_provider.dart';
+import '../app_localizations.dart';
 import 'home_screen.dart';
 import 'categories_screen.dart';
 import 'cart_screen.dart';
@@ -49,11 +50,11 @@ class _MainScreenState extends State<MainScreen> {
           ScaffoldMessenger.of(context).removeCurrentSnackBar();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Row(
+              content: Row(
                 children: [
-                  Icon(Icons.info_outline, color: Colors.white, size: 18),
-                  SizedBox(width: 8),
-                  Text('Press back again to exit', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const Icon(Icons.info_outline, color: Colors.white, size: 18),
+                  const SizedBox(width: 8),
+                  Text(context.trRead('press_back_exit'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                 ],
               ),
               backgroundColor: const Color(0xFF1E293B),
@@ -107,15 +108,15 @@ class _MainScreenState extends State<MainScreen> {
           elevation: 0,
           backgroundColor: Colors.white,
           items: [
-            const BottomNavigationBarItem(
-              icon: Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.home_outlined, size: 23)),
-              activeIcon: Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.home_rounded, size: 23, color: AppTheme.strongSaffron)),
-              label: 'Home',
+            BottomNavigationBarItem(
+              icon: const Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.home_outlined, size: 23)),
+              activeIcon: const Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.home_rounded, size: 23, color: AppTheme.strongSaffron)),
+              label: context.tr('home'),
             ),
-            const BottomNavigationBarItem(
-              icon: Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.grid_view_outlined, size: 23)),
-              activeIcon: Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.grid_view_rounded, size: 23, color: AppTheme.strongSaffron)),
-              label: 'Categories',
+            BottomNavigationBarItem(
+              icon: const Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.grid_view_outlined, size: 23)),
+              activeIcon: const Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.grid_view_rounded, size: 23, color: AppTheme.strongSaffron)),
+              label: context.tr('categories'),
             ),
             BottomNavigationBarItem(
               icon: Padding(
@@ -170,17 +171,17 @@ class _MainScreenState extends State<MainScreen> {
                   ],
                 ),
               ),
-              label: 'Cart',
+              label: context.tr('cart'),
             ),
-            const BottomNavigationBarItem(
-              icon: Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.receipt_long_outlined, size: 23)),
-              activeIcon: Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.receipt_long_rounded, size: 23, color: AppTheme.strongSaffron)),
-              label: 'Orders',
+            BottomNavigationBarItem(
+              icon: const Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.receipt_long_outlined, size: 23)),
+              activeIcon: const Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.receipt_long_rounded, size: 23, color: AppTheme.strongSaffron)),
+              label: context.tr('orders'),
             ),
-            const BottomNavigationBarItem(
-              icon: Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.person_outline, size: 23)),
-              activeIcon: Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.person_rounded, size: 23, color: AppTheme.strongSaffron)),
-              label: 'Profile',
+            BottomNavigationBarItem(
+              icon: const Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.person_outline, size: 23)),
+              activeIcon: const Padding(padding: EdgeInsets.only(bottom: 2), child: Icon(Icons.person_rounded, size: 23, color: AppTheme.strongSaffron)),
+              label: context.tr('profile'),
             ),
           ],
         ),

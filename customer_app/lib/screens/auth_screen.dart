@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../cart_provider.dart';
+import '../app_localizations.dart';
 import '../api_service.dart';
 import '../theme.dart';
 import '../models.dart';
@@ -454,12 +455,36 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Freshness at Your Doorstep · Delivered in 8 Mins',
-                            style: TextStyle(
+                          Text(
+                            context.tr('freshness_tagline'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w500,
                               color: AppTheme.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          GestureDetector(
+                            onTap: () => showLanguagePickerSheet(context),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: AppTheme.saffronSoft,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: AppTheme.saffronBorder),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.translate_rounded, size: 15, color: AppTheme.strongSaffron),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '${AppLocalizations.getOption(context.watch<CartProvider>().languageCode).nativeName} ▾',
+                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppTheme.primaryDark),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
@@ -635,9 +660,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                   minimumSize: Size.zero,
                                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                 ),
-                                child: const Text(
-                                  'Forgot Password?',
-                                  style: TextStyle(
+                                child: Text(
+                                  context.tr('forgot_password'),
+                                  style: const TextStyle(
                                     color: AppTheme.strongSaffron,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 13,

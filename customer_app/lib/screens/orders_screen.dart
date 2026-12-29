@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../cart_provider.dart';
+import '../app_localizations.dart';
 import '../api_service.dart';
 import '../models.dart';
 import '../theme.dart';
@@ -118,12 +119,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
               child: const Icon(Icons.receipt_long_rounded, color: AppTheme.strongSaffron, size: 20),
             ),
             const SizedBox(width: 10),
-            const Column(
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'My Orders',
-                  style: TextStyle(
+                  context.tr('my_orders'),
+                  style: const TextStyle(
                     color: Color(0xFF0F172A),
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
@@ -131,8 +132,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   ),
                 ),
                 Text(
-                  'Live delivery status & history',
-                  style: TextStyle(
+                  context.tr('orders_sub'),
+                  style: const TextStyle(
                     color: Color(0xFF64748B),
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
@@ -306,11 +307,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Row(
                 children: [
-                  _buildFilterChip('ALL', 'All (${orders.length})'),
+                  _buildFilterChip('ALL', '${context.tr('all')} (${orders.length})'),
                   const SizedBox(width: 8),
-                  _buildFilterChip('LIVE', 'Active (${liveOrders.length})'),
+                  _buildFilterChip('LIVE', '${context.tr('active')} (${liveOrders.length})'),
                   const SizedBox(width: 8),
-                  _buildFilterChip('COMPLETED', 'Past (${completedOrders.length})'),
+                  _buildFilterChip('COMPLETED', '${context.tr('past')} (${completedOrders.length})'),
                 ],
               ),
             ),
@@ -334,9 +335,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           child: Icon(Icons.receipt_outlined, size: 36, color: Colors.grey.shade400),
                         ),
                         const SizedBox(height: 16),
-                        const Text(
-                          'No orders in this section',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                        Text(
+                          context.tr('no_orders_section'),
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -354,7 +355,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                           ),
-                          child: const Text('Start Shopping', style: TextStyle(fontWeight: FontWeight.bold)),
+                          child: Text(context.tr('start_shopping'), style: const TextStyle(fontWeight: FontWeight.bold)),
                         ),
                       ],
                     ),
@@ -593,9 +594,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Total Paid',
-                      style: TextStyle(
+                    Text(
+                      context.tr('total_paid'),
+                      style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF64748B),
@@ -702,9 +703,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           }
                         },
                         icon: const Icon(Icons.close, size: 14, color: Colors.red),
-                        label: const Text(
-                          'Cancel Order',
-                          style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 12),
+                        label: Text(
+                          context.tr('cancel_order'),
+                          style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 12),
                         ),
                       ),
                     ),

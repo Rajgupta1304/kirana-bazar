@@ -28,6 +28,7 @@ class CartProvider with ChangeNotifier {
   static const String _keyStoreName = 'kirana_selected_store_name';
   static const String _keyAddresses = 'kirana_saved_addresses';
   static const String _keyCart = 'kirana_saved_cart_items';
+  static const String _keyLanguage = 'kirana_app_language';
 
   final List<CartItem> _items = [];
   User? _currentUser;
@@ -42,6 +43,7 @@ class CartProvider with ChangeNotifier {
 
   String _selectedCategory = 'ALL';
   String _homeSearchQuery = '';
+  String _languageCode = 'en';
   List<Category> _categories = [];
   final List<String> _savedAddresses = [
     'House no 10 sector 104, Metro Heights',
@@ -60,6 +62,7 @@ class CartProvider with ChangeNotifier {
   Order? get recentlyPlacedOrder => _recentlyPlacedOrder;
   String get selectedCategory => _selectedCategory;
   String get homeSearchQuery => _homeSearchQuery;
+  String get languageCode => _languageCode;
   bool get hasActiveHomeFilter => _selectedCategory != 'ALL' || _homeSearchQuery.trim().isNotEmpty;
   List<Category> get categories => List.unmodifiable(_categories);
   List<String> get savedAddresses => List.unmodifiable(_savedAddresses);
@@ -96,6 +99,10 @@ class CartProvider with ChangeNotifier {
       final savedStoreName = prefs.getString(_keyStoreName);
       final addresses = prefs.getStringList(_keyAddresses);
       final cartJson = prefs.getString(_keyCart);
+      final savedLang = prefs.getString(_keyLanguage);
+      if (savedLang != null && savedLang.isNotEmpty) {
+        _languageCode = savedLang;
+      }
 
       if (savedStoreId != null && savedStoreId.isNotEmpty) {
         _selectedStoreId = savedStoreId;
@@ -216,6 +223,15 @@ class CartProvider with ChangeNotifier {
   void clearCategoryFilter() {
     _selectedCategory = 'ALL';
     notifyListeners();
+  }
+
+  void setLanguage(String code) {
+    if (_languageCode == code) return;
+    _languageCode = code;
+    notifyListeners();
+    SharedPreferences.getInstance().then((prefs) {
+      prefs.setString(_keyLanguage, code);
+    }).catchError((_) {});
   }
 
   void setHomeSearchQuery(String query) {

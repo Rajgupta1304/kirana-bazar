@@ -4,6 +4,7 @@ import '../api_service.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../cart_provider.dart';
+import '../app_localizations.dart';
 import '../widgets/app_image.dart';
 import '../widgets/wallet_sheet.dart';
 
@@ -318,14 +319,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Row(
+                        child: Row(
                           children: [
                             Text(
-                              'View Cart',
-                              style: TextStyle(color: AppTheme.primaryDark, fontWeight: FontWeight.w900, fontSize: 13),
+                              context.tr('view_cart'),
+                              style: const TextStyle(color: AppTheme.primaryDark, fontWeight: FontWeight.w900, fontSize: 13),
                             ),
-                            SizedBox(width: 4),
-                            Icon(Icons.arrow_forward, size: 14, color: AppTheme.strongSaffron),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.arrow_forward, size: 14, color: AppTheme.strongSaffron),
                           ],
                         ),
                       ),
@@ -423,7 +424,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                           onChanged: (val) => setState(() => searchQuery = val),
                           style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13.5, fontWeight: FontWeight.w500),
                           decoration: InputDecoration(
-                            hintText: 'Search categories...',
+                            hintText: context.tr('search_categories'),
                             hintStyle: const TextStyle(color: AppTheme.textSecondary, fontSize: 13.5),
                             prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.textSecondary, size: 20),
                             suffixIcon: searchQuery.isNotEmpty
@@ -458,9 +459,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-                      child: const Text(
-                        'Grocery & Kitchen',
-                        style: TextStyle(
+                      child: Text(
+                        context.tr('grocery_kitchen'),
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
                           color: Color(0xFF1E293B),
@@ -491,9 +492,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 28, 16, 12),
-                      child: const Text(
-                        'Snacks & Drinks',
-                        style: TextStyle(
+                      child: Text(
+                        context.tr('snacks_drinks'),
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
                           color: Color(0xFF1E293B),
@@ -524,9 +525,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 28, 16, 12),
-                      child: const Text(
-                        'More Categories',
-                        style: TextStyle(
+                      child: Text(
+                        context.tr('more_categories'),
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
                           color: Color(0xFF1E293B),

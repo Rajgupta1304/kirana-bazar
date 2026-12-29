@@ -9,6 +9,7 @@ import '../api_service.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../cart_provider.dart';
+import '../app_localizations.dart';
 import '../location_service.dart';
 import '../search_engine.dart';
 import '../widgets/app_image.dart';
@@ -997,9 +998,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           '${cart.totalItems} ITEM${cart.totalItems == 1 ? '' : 'S'} • ₹${cart.totalAmount.toStringAsFixed(0)}',
                           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13.5),
                         ),
-                        const Text(
-                          'Extra charges may apply at checkout',
-                          style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w500),
+                        Text(
+                          context.tr('extra_charges'),
+                          style: const TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w500),
                         ),
                       ],
                     ),
@@ -1011,14 +1012,14 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Row(
+                        child: Row(
                           children: [
                             Text(
-                              'View Cart',
-                              style: TextStyle(color: AppTheme.primaryDark, fontWeight: FontWeight.w900, fontSize: 13),
+                              context.tr('view_cart'),
+                              style: const TextStyle(color: AppTheme.primaryDark, fontWeight: FontWeight.w900, fontSize: 13),
                             ),
-                            SizedBox(width: 4),
-                            Icon(Icons.arrow_forward, size: 14, color: AppTheme.strongSaffron),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.arrow_forward, size: 14, color: AppTheme.strongSaffron),
                           ],
                         ),
                       ),
@@ -1062,9 +1063,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                           child: Column(
                                             crossAxisAlignment: CrossAxisAlignment.start,
                                             children: [
-                                              const Text(
-                                                'Deliver to · 8 mins',
-                                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
+                                              Text(
+                                                context.tr('deliver_to'),
+                                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
                                               ),
                                               Row(
                                                 children: [
@@ -1093,6 +1094,29 @@ class _HomeScreenState extends State<HomeScreen> {
                                 const SizedBox(width: 8),
                                 Row(
                                   children: [
+                                    // 1-Tap Language Switcher Pill (EN / हिं / भो / मरा / বাং)
+                                    GestureDetector(
+                                      onTap: () => showLanguagePickerSheet(context),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(18),
+                                          border: Border.all(color: AppTheme.saffronBorder),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            const Icon(Icons.translate_rounded, size: 14, color: AppTheme.strongSaffron),
+                                            const SizedBox(width: 3),
+                                            Text(
+                                              AppLocalizations.getOption(cart.languageCode).shortBadge,
+                                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: AppTheme.primaryDark),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
                                     GestureDetector(
                                       onTap: () => showKiranaWalletSheet(context),
                                       child: Container(
@@ -1172,15 +1196,15 @@ class _HomeScreenState extends State<HomeScreen> {
                                         cart.setHomeSearchQuery(val);
                                       },
                                       style: const TextStyle(color: AppTheme.textPrimary, fontSize: 14.5, fontWeight: FontWeight.w600),
-                                      decoration: const InputDecoration(
-                                        hintText: 'Search milk, atta, rice, snacks...',
-                                        hintStyle: TextStyle(color: AppTheme.textSecondary, fontSize: 14, fontWeight: FontWeight.w500),
+                                      decoration: InputDecoration(
+                                        hintText: context.tr('search_hint'),
+                                        hintStyle: const TextStyle(color: AppTheme.textSecondary, fontSize: 14, fontWeight: FontWeight.w500),
                                         border: InputBorder.none,
                                         enabledBorder: InputBorder.none,
                                         focusedBorder: InputBorder.none,
                                         filled: false,
                                         isDense: true,
-                                        contentPadding: EdgeInsets.symmetric(vertical: 12),
+                                        contentPadding: const EdgeInsets.symmetric(vertical: 12),
                                       ),
                                     ),
                                   ),
@@ -1264,9 +1288,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'Shop by Category',
-                                  style: TextStyle(
+                                Text(
+                                  context.tr('shop_by_category'),
+                                  style: const TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w900,
                                     color: AppTheme.textPrimary,
@@ -1275,18 +1299,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                                 GestureDetector(
                                   onTap: () => cart.goToCategories(),
-                                  child: const Row(
+                                  child: Row(
                                     children: [
                                       Text(
-                                        'View All',
-                                        style: TextStyle(
+                                        context.tr('view_all'),
+                                        style: const TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w800,
                                           color: AppTheme.strongSaffron,
                                         ),
                                       ),
-                                      SizedBox(width: 2),
-                                      Icon(Icons.arrow_forward_rounded, size: 15, color: AppTheme.strongSaffron),
+                                      const SizedBox(width: 2),
+                                      const Icon(Icons.arrow_forward_rounded, size: 15, color: AppTheme.strongSaffron),
                                     ],
                                   ),
                                 ),
@@ -1328,12 +1352,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                           child: const Icon(Icons.grid_view_rounded, color: AppTheme.strongSaffron, size: 26),
                                         ),
                                         const SizedBox(height: 6),
-                                        const Text(
-                                          'All\nCategories',
+                                        Text(
+                                          context.tr('all_categories'),
                                           textAlign: TextAlign.center,
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary, height: 1.18),
+                                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary, height: 1.18),
                                         ),
                                       ],
                                     ),
@@ -1400,10 +1424,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                   Flexible(
                                     child: Text(
                                       searchQuery.trim().isNotEmpty
-                                          ? 'Search Results'
+                                          ? context.tr('search_results')
                                           : (selectedCategory != 'ALL'
-                                              ? (categories.cast<Category?>().firstWhere((c) => c?.id == selectedCategory, orElse: () => null)?.name ?? 'Category Items')
-                                              : 'Best Deals for You'),
+                                              ? (categories.cast<Category?>().firstWhere((c) => c?.id == selectedCategory, orElse: () => null)?.name ?? context.tr('categories'))
+                                              : context.tr('best_deals')),
                                       style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppTheme.textPrimary, letterSpacing: -0.3),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -1446,7 +1470,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 border: Border.all(color: AppTheme.saffronBorder),
                               ),
                               child: Text(
-                                '${filteredProducts.length} items',
+                                '${filteredProducts.length} ${context.tr('items_label')}',
                                 style: const TextStyle(color: AppTheme.primaryDark, fontWeight: FontWeight.w800, fontSize: 12.5),
                               ),
                             ),
@@ -1499,8 +1523,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 10),
                               Text(
                                 isSearching
-                                    ? '"${searchQuery.trim()}" is not available'
-                                    : 'No products found',
+                                    ? '"${searchQuery.trim()}" ${context.tr('not_available')}'
+                                    : context.tr('not_available'),
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
                               ),
@@ -1520,7 +1544,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   setState(() => searchQuery = '');
                                 },
                                 icon: const Icon(Icons.refresh, size: 15, color: AppTheme.strongSaffron),
-                                label: const Text('Show All Products', style: TextStyle(color: AppTheme.primaryDark, fontWeight: FontWeight.w800)),
+                                label: Text(context.tr('show_all_products'), style: const TextStyle(color: AppTheme.primaryDark, fontWeight: FontWeight.w800)),
                                 style: OutlinedButton.styleFrom(
                                   side: const BorderSide(color: AppTheme.strongSaffron),
                                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -1540,18 +1564,18 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Row(
+                              Row(
                                 children: [
-                                  Icon(Icons.auto_awesome_rounded, size: 18, color: AppTheme.strongSaffron),
-                                  SizedBox(width: 6),
+                                  const Icon(Icons.auto_awesome_rounded, size: 18, color: AppTheme.strongSaffron),
+                                  const SizedBox(width: 6),
                                   Text(
-                                    'Similar Products',
-                                    style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
+                                    context.tr('similar_products'),
+                                    style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
                                   ),
                                 ],
                               ),
                               Text(
-                                '${similarProducts.length} suggestions',
+                                '${similarProducts.length} ${context.tr('suggestions')}',
                                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
                               ),
                             ],
@@ -2132,9 +2156,9 @@ class _ProductCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: const Color(0xFFFCA5A5)),
                       ),
-                      child: const Text(
-                        'Out of stock',
-                        style: TextStyle(color: AppTheme.discountCoral, fontSize: 11, fontWeight: FontWeight.w700),
+                      child: Text(
+                        context.tr('out_of_stock'),
+                        style: const TextStyle(color: AppTheme.discountCoral, fontSize: 11, fontWeight: FontWeight.w700),
                       ),
                     ),
                   ],
@@ -2259,9 +2283,9 @@ class _AddToCartButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: const Color(0xFFFCA5A5)),
             ),
-            child: const Text(
-              'Out of stock',
-              style: TextStyle(color: AppTheme.discountCoral, fontWeight: FontWeight.w700, fontSize: 11.5),
+            child: Text(
+              context.tr('out_of_stock'),
+              style: const TextStyle(color: AppTheme.discountCoral, fontWeight: FontWeight.w700, fontSize: 11.5),
             ),
           );
         }
@@ -2301,7 +2325,7 @@ class _AddToCartButton extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             ),
-            child: const Text('Add +', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+            child: Text(context.tr('add_btn'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
           ),
         );
       },
