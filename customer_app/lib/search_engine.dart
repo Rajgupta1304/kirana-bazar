@@ -272,7 +272,8 @@ class GrocerySearchEngine {
     final scoredSimilar = <MapEntry<Product, int>>[];
 
     for (final p in allProducts) {
-      final nameLower = p.name.toLowerCase();
+      final translatedBlob = p.translations.values.join(' ').toLowerCase();
+      final nameLower = '${p.name.toLowerCase()} $translatedBlob';
       final catLower = p.categoryName.toLowerCase();
       final unitLower = p.unit.toLowerCase();
       final nameWords = nameLower.split(RegExp(r'[\s,\-/()]+')).where((w) => w.length >= 2).toList();

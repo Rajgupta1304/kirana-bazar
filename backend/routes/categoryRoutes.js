@@ -44,6 +44,7 @@ const LIGHTWEIGHT_CATEGORY_PIPELINE = [
 ];
 
 import { getCachedImage, setCachedImage, sendCachedImage, invalidateCachedImage } from '../utils/imageCache.js';
+import { translateTextInstant, autoTranslateGroceryText, hasCompleteTranslations } from '../utils/autoTranslate.js';
 
 // GET /api/categories/:id/image
 router.get('/:id/image', async (req, res) => {
@@ -80,9 +81,20 @@ router.get('/', async (req, res) => {
   try {
     if (isMongoConnected) {
       const categories = await Category.aggregate(LIGHTWEIGHT_CATEGORY_PIPELINE);
-      res.json(categories);
+      const enriched = categories.map(cat => {
+        if (hasCompleteTranslations(cat.translations)) return cat;
+        const tr = translateTextInstant(cat.name);
+        autoTranslateGroceryText(cat.name)
+          .then(fullTr => Category.updateOne({ id: cat.id }, { $set: { translations: fullTr } }).catch(() => {}))
+          .catch(() => {});
+        return { ...cat, translations: tr };
+      });
+      res.json(enriched);
     } else {
-      res.json(memoryCategories);
+      res.json(memoryCategories.map(cat => ({
+        ...cat,
+        translations: cat.translations || translateTextInstant(cat.name)
+      })));
     }
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -95,9 +107,11 @@ router.post('/', authMiddleware, requireAdmin, async (req, res) => {
     const { name, icon, image } = req.body;
     if (!name) return res.status(400).json({ error: 'Name is required' });
 
+    const generatedTranslations = await autoTranslateGroceryText(name.trim());
     const newCat = {
       id: 'cat_' + Date.now(),
       name: name.trim(),
+      translations: generatedTranslations,
       icon: icon || '🛍️',
       image: typeof image === 'string' ? image.trim() : '',
       color: 'bg-emerald-50 text-emerald-700'
@@ -120,7 +134,10 @@ router.put('/:id', authMiddleware, requireAdmin, async (req, res) => {
   try {
     const { name, icon, image } = req.body;
     const updateData = { updatedAt: new Date() };
-    if (name !== undefined && String(name).trim()) updateData.name = String(name).trim();
+    if (name !== undefined && String(name).trim()) {
+      updateData.name = String(name).trim();
+      updateData.translations = await autoTranslateGroceryText(updateData.name);
+    }
     if (icon !== undefined) updateData.icon = icon || '🛍️';
     // Only overwrite image if caller explicitly sent a new data URI, external URL, or empty string (removal)
     // Ignore if caller sent back the existing `/api/categories/.../image` proxy URL unchanged

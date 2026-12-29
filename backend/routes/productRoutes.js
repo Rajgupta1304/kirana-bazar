@@ -195,6 +195,7 @@ const LIGHTWEIGHT_PRODUCT_PIPELINE = [
 ];
 
 import { getCachedImage, setCachedImage, sendCachedImage, invalidateCachedImage } from '../utils/imageCache.js';
+import { translateTextInstant, autoTranslateGroceryText, hasCompleteTranslations } from '../utils/autoTranslate.js';
 
 // GET /api/products/:id/image
 // Serve binary image for products stored as base64 data URIs (cached in RAM for <1ms hits)
@@ -322,9 +323,18 @@ router.get('/', async (req, res) => {
             }).catch(() => {});
           }
 
+          let prodTranslations = prod.translations;
+          if (!hasCompleteTranslations(prodTranslations)) {
+            prodTranslations = translateTextInstant(prod.name);
+            autoTranslateGroceryText(prod.name)
+              .then(tr => Product.updateOne({ id: prod.id }, { $set: { translations: tr } }).catch(() => {}))
+              .catch(() => {});
+          }
+
           return {
             id: prod.id,
             name: prod.name,
+            translations: prodTranslations,
             categoryId: prod.categoryId,
             categoryName: prod.categoryName,
             unit: prod.unit,
@@ -358,11 +368,19 @@ router.get('/', async (req, res) => {
             .reduce((sum, i) => sum + (i.stock || 0), 0);
 
           const prodObj = prod.toObject ? prod.toObject() : prod;
+          let prodTranslations = prodObj.translations;
+          if (!hasCompleteTranslations(prodTranslations)) {
+            prodTranslations = translateTextInstant(prodObj.name);
+            autoTranslateGroceryText(prodObj.name)
+              .then(tr => Product.updateOne({ id: prodObj.id }, { $set: { translations: tr } }).catch(() => {}))
+              .catch(() => {});
+          }
           const defaultPrice = prodObj.defaultPrice || prodObj.price || (inv ? (inv.price || inv.sellingPrice) : (prodObj.mrp || 30));
           const mrp = prodObj.mrp || (inv ? inv.mrp : defaultPrice);
 
           return {
             ...prodObj,
+            translations: prodTranslations,
             price: defaultPrice,
             defaultPrice,
             mrp,
@@ -413,10 +431,12 @@ router.post('/', authMiddleware, requireAdmin, async (req, res) => {
 
     const priceVal = Number(defaultPrice || price || 0);
     const mrpVal = Number(mrp || priceVal || 0);
+    const generatedTranslations = await autoTranslateGroceryText(name);
 
     const newProd = {
       id: 'prod_' + Date.now(),
       name,
+      translations: generatedTranslations,
       categoryId: categoryId || 'cat_1',
       categoryName: categoryName || 'General',
       unit: unit || '500 g',
@@ -462,7 +482,10 @@ router.put('/:id', authMiddleware, requireAdmin, async (req, res) => {
 
     if (isMongoConnected) {
       const updateData = {};
-      if (name !== undefined) updateData.name = name;
+      if (name !== undefined) {
+        updateData.name = name;
+        updateData.translations = await autoTranslateGroceryText(name);
+      }
       if (categoryId !== undefined) updateData.categoryId = categoryId;
       if (categoryName !== undefined) updateData.categoryName = categoryName;
       if (unit !== undefined) updateData.unit = unit;

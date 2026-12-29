@@ -268,10 +268,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
 
-    // Filter categories by search
+    // Filter categories by search (matches both English and localized names)
     final filteredCategories = categories.where((cat) {
       if (searchQuery.isEmpty) return true;
-      return cat.name.toLowerCase().contains(searchQuery.toLowerCase());
+      final q = searchQuery.toLowerCase();
+      return cat.name.toLowerCase().contains(q) ||
+          cat.displayName(cart.languageCode).toLowerCase().contains(q) ||
+          cat.translations.values.any((t) => t.toLowerCase().contains(q));
     }).toList();
 
     final groceryCategories = filteredCategories.where((c) => c.section == 'Grocery & Kitchen').toList();
@@ -625,7 +628,7 @@ class _CategoryGridCard extends StatelessWidget {
           SizedBox(
             height: 36,
             child: Text(
-              category.name,
+              category.displayName(cart.languageCode),
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,

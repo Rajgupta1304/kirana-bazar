@@ -20,7 +20,13 @@ const productSchema = new mongoose.Schema({
   visibleBranches: [{ type: String }], // Array of store IDs or ['all']
   storeId: { type: String, default: null }, // Null for Global Master Catalog, or specific storeId for shopkeeper-scoped items
   defaultPrice: { type: Number, default: 0 }, // Admin defined default price
-  mrp: { type: Number, default: 0 } // Admin defined MRP
+  mrp: { type: Number, default: 0 }, // Admin defined MRP
+  translations: {
+    hi: { type: String, default: '' },
+    bho: { type: String, default: '' },
+    mr: { type: String, default: '' },
+    bn: { type: String, default: '' }
+  }
 }, { timestamps: true });
 
 export default mongoose.models.Product || mongoose.model('Product', productSchema);

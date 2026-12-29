@@ -11,6 +11,7 @@ class Product {
   final String storeId;
   final bool inStore;
   final bool isAnimation;
+  final Map<String, String> translations;
 
   Product({
     required this.id,
@@ -25,9 +26,22 @@ class Product {
     required this.storeId,
     required this.inStore,
     this.isAnimation = false,
+    this.translations = const {},
   });
 
   bool get isOutOfStock => stock <= 0;
+
+  String displayName(String langCode) {
+    if (langCode == 'en') return name;
+    final fromServer = translations[langCode]?.trim() ?? '';
+    if (fromServer.isNotEmpty) return fromServer;
+    return DynamicTextTranslator.translateText(langCode, name);
+  }
+
+  String displayUnit(String langCode) {
+    if (langCode == 'en') return unit;
+    return DynamicTextTranslator.translateUnit(langCode, unit);
+  }
 
   factory Product.fromJson(Map<String, dynamic> json) {
     final parsedPrice = _toDouble(json['price'] ?? json['sellingPrice']);
@@ -46,6 +60,15 @@ class Product {
       resolvedImage = 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=80';
     }
 
+    final parsedTranslations = <String, String>{};
+    if (json['translations'] is Map) {
+      (json['translations'] as Map).forEach((k, v) {
+        if (v != null && v.toString().trim().isNotEmpty) {
+          parsedTranslations[k.toString()] = v.toString().trim();
+        }
+      });
+    }
+
     return Product(
       id: json['id']?.toString() ?? json['_id']?.toString() ?? '',
       name: json['name']?.toString() ?? 'Grocery Item',
@@ -59,6 +82,7 @@ class Product {
       storeId: json['storeId']?.toString() ?? json['shopkeeperId']?.toString() ?? 'store_1',
       inStore: json['inStore'] == null ? true : (json['inStore'] == true || json['inStore'].toString() == 'true'),
       isAnimation: json['isAnimation'] == true || json['isAnimation']?.toString() == 'true',
+      translations: parsedTranslations,
     );
   }
 
@@ -76,6 +100,7 @@ class Product {
       'storeId': storeId,
       'inStore': inStore,
       'isAnimation': isAnimation,
+      'translations': translations,
     };
   }
 }
@@ -86,6 +111,7 @@ class Category {
   final String icon;
   final String image;
   final String section;
+  final Map<String, String> translations;
 
   Category({
     required this.id,
@@ -93,7 +119,15 @@ class Category {
     required this.icon,
     this.image = '',
     this.section = 'Grocery & Kitchen',
+    this.translations = const {},
   });
+
+  String displayName(String langCode) {
+    if (langCode == 'en') return name;
+    final fromServer = translations[langCode]?.trim() ?? '';
+    if (fromServer.isNotEmpty) return fromServer;
+    return DynamicTextTranslator.translateText(langCode, name);
+  }
 
   static final Map<String, String> _fallbackCategoryImages = {
     'cat_1': 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=400&q=80',
@@ -114,13 +148,110 @@ class Category {
           'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=80';
     }
 
+    final parsedTranslations = <String, String>{};
+    if (json['translations'] is Map) {
+      (json['translations'] as Map).forEach((k, v) {
+        if (v != null && v.toString().trim().isNotEmpty) {
+          parsedTranslations[k.toString()] = v.toString().trim();
+        }
+      });
+    }
+
     return Category(
       id: catId,
       name: json['name']?.toString() ?? '',
       icon: json['icon']?.toString() ?? '🛍️',
       image: img,
       section: json['section']?.toString() ?? 'Grocery & Kitchen',
+      translations: parsedTranslations,
     );
+  }
+}
+
+/// Fast client-side fallback translator for units (e.g. "1kg" -> "1 किलो")
+/// and locally cached product/category names before fresh server sync.
+class DynamicTextTranslator {
+  static const Map<String, Map<String, String>> _exactMap = {
+    'dairy, bread & egg': {'hi': 'डेयरी, ब्रेड और अंडे', 'bho': 'दूध, ब्रेड अउरी अंडा', 'mr': 'डेअरी, ब्रेड आणि अंडी', 'bn': 'ডেয়ারি, ব্রেড ও ডিম'},
+    'fruits & vegetables': {'hi': 'फल और सब्जियाँ', 'bho': 'फल अउरी तरकारी', 'mr': 'फळे आणि भाज्या', 'bn': 'ফল ও শাকসবজি'},
+    'munchies & snacks': {'hi': 'नमकीन और स्नैक्स', 'bho': 'नमकीन अउरी नाश्ता', 'mr': 'फरसाण आणि स्नॅक्स', 'bn': 'নোনতা ও স্ন্যাকস'},
+    'cold drinks & juices': {'hi': 'कोल्ड ड्रिंक्स और जूस', 'bho': 'ठंडा अउरी जूस', 'mr': 'थंड पेये आणि ज्यूस', 'bn': 'কোল্ড ড্রিঙ্কস ও জুস'},
+    'instant & frozen food': {'hi': 'इंस्टेंट और फ्रोज़न फूड', 'bho': 'झटपट अउरी फ्रोज़न खाना', 'mr': 'इन्स्टंट आणि फ्रोझन फूड', 'bn': 'ইনস্ট্যান্ট ও ফ্রোজেন ফুড'},
+    'sweet tooth & bakery': {'hi': 'मिठाई और बेकरी', 'bho': 'मिठाई अउरी बेकरी', 'mr': 'मिठाई आणि बेकरी', 'bn': 'মিষ্টি ও বেকারি'},
+    'atta, rice & dal': {'hi': 'आटा, चावल और दाल', 'bho': 'आटा, चाउर अउरी दाल', 'mr': 'पीठ, तांदूळ आणि डाळ', 'bn': 'আটা, চাল ও ডাল'},
+    'cleaning & household': {'hi': 'सफाई और घरेलू सामान', 'bho': 'सफाई अउरी घर के सामान', 'mr': 'स्वच्छता आणि घरगुती साहित्य', 'bn': 'পরিষ্কার ও গৃহস্থালি'},
+    'oil and ghee': {'hi': 'तेल और घी', 'bho': 'तेल अउरी घीव', 'mr': 'तेल आणि तूप', 'bn': 'তেল ও ঘি'},
+    'salt and suger': {'hi': 'नमक और चीनी', 'bho': 'नून अउरी चीनी', 'mr': 'मीठ आणि साखर', 'bn': 'লবণ ও চিনি'},
+    'salt and sugar': {'hi': 'नमक और चीनी', 'bho': 'नून अउरी चीनी', 'mr': 'मीठ आणि साखर', 'bn': 'লবণ ও চিনি'},
+  };
+
+  static const Map<String, Map<String, String>> _wordMap = {
+    'bikaji': {'hi': 'बिकाजी', 'bho': 'बिकाजी', 'mr': 'बिकाजी', 'bn': 'বিকাজি'},
+    'fortune': {'hi': 'फॉर्च्यून', 'bho': 'फॉर्च्यून', 'mr': 'फॉर्च्यून', 'bn': 'ফরচুন'},
+    'tata': {'hi': 'टाटा', 'bho': 'टाटा', 'mr': 'टाटा', 'bn': 'টাটা'},
+    'parle': {'hi': 'पारले', 'bho': 'पारले', 'mr': 'पारले', 'bn': 'পারলে'},
+    'amul': {'hi': 'अमूल', 'bho': 'अमूल', 'mr': 'अमूल', 'bn': 'আমুল'},
+    'rice': {'hi': 'चावल', 'bho': 'चाउर', 'mr': 'तांदूळ', 'bn': 'চাল'},
+    'basmati': {'hi': 'बासमती', 'bho': 'बासमती', 'mr': 'बासमती', 'bn': 'বাসমতী'},
+    'oil': {'hi': 'तेल', 'bho': 'तेल', 'mr': 'तेल', 'bn': 'তেল'},
+    'mustard': {'hi': 'सरसों', 'bho': 'करुआ', 'mr': 'मोहरी', 'bn': 'সরিষা'},
+    'salt': {'hi': 'नमक', 'bho': 'नून', 'mr': 'मीठ', 'bn': 'লবণ'},
+    'sugar': {'hi': 'चीनी', 'bho': 'चीनी', 'mr': 'साखर', 'bn': 'চিনি'},
+    'suger': {'hi': 'चीनी', 'bho': 'चीनी', 'mr': 'साखर', 'bn': 'চিনি'},
+    'milk': {'hi': 'दूध', 'bho': 'दूध', 'mr': 'दूध', 'bn': 'দুধ'},
+    'atta': {'hi': 'आटा', 'bho': 'आटा', 'mr': 'पीठ', 'bn': 'আটা'},
+    'dal': {'hi': 'दाल', 'bho': 'दाल', 'mr': 'डाळ', 'bn': 'ডাল'},
+    'ghee': {'hi': 'घी', 'bho': 'घीव', 'mr': 'तूप', 'bn': 'ঘি'},
+    'bhujia': {'hi': 'भुजिया', 'bho': 'भुजिया', 'mr': 'भुजिया', 'bn': 'ভুজিয়া'},
+    'sev': {'hi': 'सेव', 'bho': 'सेव', 'mr': 'शेव', 'bn': 'সেভ'},
+    'rusk': {'hi': 'रस्क', 'bho': 'रस्क', 'mr': 'रस्क', 'bn': 'রাস্ক'},
+    'elaichi': {'hi': 'इलायची', 'bho': 'इलायची', 'mr': 'वेलची', 'bn': 'এলাচ'},
+    'premium': {'hi': 'प्रीमियम', 'bho': 'प्रीमियम', 'mr': 'प्रीमियम', 'bn': 'প্রিমিয়াম'},
+    'real': {'hi': 'रियल', 'bho': 'असली', 'mr': 'रिअल', 'bn': 'রিয়েল'},
+    'iodine': {'hi': 'आयोडीन', 'bho': 'आयोडीन', 'mr': 'आयोडीन', 'bn': 'আয়োডিন'},
+  };
+
+  static String translateText(String langCode, String raw) {
+    if (langCode == 'en' || raw.trim().isEmpty) return raw;
+    final norm = raw.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    final exact = _exactMap[norm]?[langCode];
+    if (exact != null) return exact;
+
+    return raw.splitMapJoin(
+      RegExp(r'[a-zA-Z]+'),
+      onMatch: (m) {
+        final w = m.group(0)!;
+        return _wordMap[w.toLowerCase()]?[langCode] ?? w;
+      },
+      onNonMatch: (n) => n,
+    );
+  }
+
+  static String translateUnit(String langCode, String rawUnit) {
+    if (langCode == 'en' || rawUnit.trim().isEmpty) return rawUnit;
+    var u = rawUnit;
+    final Map<String, Map<String, String>> unitTokens = {
+      'kg': {'hi': ' किलो', 'bho': ' किलो', 'mr': ' किलो', 'bn': ' কেজি'},
+      'gm': {'hi': ' ग्राम', 'bho': ' ग्राम', 'mr': ' ग्रॅम', 'bn': ' গ্রাম'},
+      'g': {'hi': ' ग्राम', 'bho': ' ग्राम', 'mr': ' ग्रॅम', 'bn': ' গ্রাম'},
+      'ml': {'hi': ' मिली', 'bho': ' मिली', 'mr': ' मिली', 'bn': ' মিলি'},
+      'ltr': {'hi': ' लीटर', 'bho': ' लीटर', 'mr': ' लिटर', 'bn': ' লিটার'},
+      'l': {'hi': ' लीटर', 'bho': ' लीटर', 'mr': ' लिटर', 'bn': ' লিটার'},
+      'pack': {'hi': ' पैक', 'bho': ' पैक', 'mr': ' पॅक', 'bn': ' প্যাক'},
+      'pcs': {'hi': ' पीस', 'bho': ' पीस', 'mr': ' नग', 'bn': ' পিস'},
+      'pc': {'hi': ' पीस', 'bho': ' पीस', 'mr': ' नग', 'bn': ' পিস'},
+      'unit': {'hi': ' यूनिट', 'bho': ' यूनिट', 'mr': ' युनिट', 'bn': ' ইউনিট'},
+    };
+
+    for (final entry in unitTokens.entries) {
+      final rx = RegExp('(\\d)\\s*${entry.key}\\b', caseSensitive: false);
+      if (rx.hasMatch(u)) {
+        final rep = entry.value[langCode] ?? entry.key;
+        u = u.replaceAllMapped(rx, (m) => '${m.group(1)}$rep');
+        break;
+      }
+    }
+    return u.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 }
 

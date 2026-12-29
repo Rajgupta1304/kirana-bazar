@@ -1244,7 +1244,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       children: [
                                         _HeaderCircleCategoryItem(
                                           icon: Icons.shopping_bag_outlined,
-                                          label: 'All',
+                                          label: context.tr('all'),
                                           isSelected: selectedCategory == 'ALL',
                                           onTap: () {
                                             _searchController.clear();
@@ -1255,7 +1255,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         ...displayCategories.map((cat) {
                                           return _HeaderCircleCategoryItem(
                                             icon: _resolveCategoryIcon(cat.name),
-                                            label: cat.name,
+                                            label: cat.displayName(cart.languageCode),
                                             isSelected: selectedCategory == cat.id,
                                             onTap: () {
                                               _searchController.clear();
@@ -1395,7 +1395,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ),
                                       const SizedBox(height: 6),
                                       Text(
-                                        cat.name,
+                                        cat.displayName(cart.languageCode),
                                         textAlign: TextAlign.center,
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
@@ -1426,7 +1426,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       searchQuery.trim().isNotEmpty
                                           ? context.tr('search_results')
                                           : (selectedCategory != 'ALL'
-                                              ? (categories.cast<Category?>().firstWhere((c) => c?.id == selectedCategory, orElse: () => null)?.name ?? context.tr('categories'))
+                                              ? (categories.cast<Category?>().firstWhere((c) => c?.id == selectedCategory, orElse: () => null)?.displayName(cart.languageCode) ?? context.tr('categories'))
                                               : context.tr('best_deals')),
                                       style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppTheme.textPrimary, letterSpacing: -0.3),
                                       maxLines: 1,
@@ -2028,12 +2028,12 @@ void _showProductDetailsModal(BuildContext context, Product product) {
             ),
           const SizedBox(height: 16),
           Text(
-            product.unit,
+            product.displayUnit(ctx.watch<CartProvider>().languageCode),
             style: TextStyle(color: Colors.grey.shade600, fontSize: 12, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
           Text(
-            product.name,
+            product.displayName(ctx.watch<CartProvider>().languageCode),
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
           ),
           const SizedBox(height: 14),
@@ -2074,6 +2074,7 @@ class _ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final langCode = context.watch<CartProvider>().languageCode;
     final discountPct = product.mrp > product.price
         ? (((product.mrp - product.price) / product.mrp) * 100).round()
         : 0;
@@ -2163,7 +2164,7 @@ class _ProductCard extends StatelessWidget {
                     ),
                   ],
                   Text(
-                    product.name,
+                    product.displayName(langCode),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -2176,7 +2177,7 @@ class _ProductCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    product.unit,
+                    product.displayUnit(langCode),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
