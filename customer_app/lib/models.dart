@@ -140,8 +140,50 @@ class Category {
     'cat_8': 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=400&q=80',
   };
 
+  static String _inferSection(String rawName, String? explicitSection) {
+    if (explicitSection != null &&
+        explicitSection.trim().isNotEmpty &&
+        explicitSection.trim() != 'Grocery & Kitchen') {
+      return explicitSection.trim();
+    }
+    final lower = rawName.toLowerCase();
+    if (lower.contains('snack') ||
+        lower.contains('munch') ||
+        lower.contains('drink') ||
+        lower.contains('juice') ||
+        lower.contains('soda') ||
+        lower.contains('beverage') ||
+        lower.contains('sweet') ||
+        lower.contains('chocolat') ||
+        lower.contains('ice cream') ||
+        lower.contains('tea') ||
+        lower.contains('coffee') ||
+        lower.contains('chip') ||
+        lower.contains('namkeen') ||
+        lower.contains('instant') ||
+        lower.contains('frozen') ||
+        lower.contains('noodle')) {
+      return 'Snacks & Drinks';
+    }
+    if (lower.contains('clean') ||
+        lower.contains('household') ||
+        lower.contains('personal') ||
+        lower.contains('beauty') ||
+        lower.contains('care') ||
+        lower.contains('soap') ||
+        lower.contains('detergent') ||
+        lower.contains('pharma') ||
+        lower.contains('health') ||
+        lower.contains('home') ||
+        lower.contains('kitchenware')) {
+      return 'Household & Essentials';
+    }
+    return 'Grocery & Kitchen';
+  }
+
   factory Category.fromJson(Map<String, dynamic> json) {
     final catId = json['id']?.toString() ?? '';
+    final catName = json['name']?.toString() ?? '';
     var img = json['image']?.toString() ?? '';
     if (img.isEmpty || img == 'null') {
       img = _fallbackCategoryImages[catId] ??
@@ -159,10 +201,10 @@ class Category {
 
     return Category(
       id: catId,
-      name: json['name']?.toString() ?? '',
+      name: catName,
       icon: json['icon']?.toString() ?? '🛍️',
       image: img,
-      section: json['section']?.toString() ?? 'Grocery & Kitchen',
+      section: _inferSection(catName, json['section']?.toString()),
       translations: parsedTranslations,
     );
   }

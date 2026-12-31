@@ -5,8 +5,12 @@ import '../models.dart';
 import '../theme.dart';
 import '../cart_provider.dart';
 import '../app_localizations.dart';
+import '../location_service.dart';
 import '../widgets/app_image.dart';
 import '../widgets/wallet_sheet.dart';
+import '../widgets/blinkit_category_tile.dart';
+import '../widgets/blinkit_cart_pill.dart';
+import 'category_products_screen.dart';
 
 class CategoriesScreen extends StatefulWidget {
   const CategoriesScreen({super.key});
@@ -186,6 +190,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   void _showAddNewAddressDialog(BuildContext context, CartProvider cart) {
     final addrCtrl = TextEditingController(text: cart.activeAddress);
     bool isSaving = false;
+    bool isDetecting = false;
+    String? gpsStatus;
 
     showModalBottomSheet(
       context: context,
@@ -214,11 +220,54 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
                 ],
               ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: isDetecting
+                      ? null
+                      : () async {
+                          setModalState(() {
+                            isDetecting = true;
+                            gpsStatus = null;
+                          });
+                          final result = await LocationService.fetchCurrentAddress();
+                          if (result.needsLocationSettings) {
+                            await LocationService.openLocationSettings();
+                          } else if (result.needsAppSettings) {
+                            await LocationService.openAppSettings();
+                          }
+                          setModalState(() {
+                            isDetecting = false;
+                            if (result.success) {
+                              addrCtrl.text = result.address;
+                              gpsStatus = 'Current GPS location detected!';
+                            } else {
+                              gpsStatus = result.error ?? 'Could not detect location.';
+                            }
+                          });
+                        },
+                  icon: isDetecting
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.accent))
+                      : const Icon(Icons.my_location_rounded, size: 18),
+                  label: Text(isDetecting ? 'Detecting GPS...' : 'Use Current Location (GPS)'),
+                ),
+              ),
+              if (gpsStatus != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  gpsStatus!,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: gpsStatus!.contains('detected') ? AppTheme.accent : AppTheme.discountCoral,
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               TextField(
                 controller: addrCtrl,
                 maxLines: 2,
-                autofocus: true,
                 decoration: InputDecoration(
                   hintText: 'e.g. Flat 102, Metro Heights, Sector 104',
                   prefixIcon: const Icon(Icons.location_on_outlined),
@@ -239,6 +288,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     if (user != null) {
                       await ApiService.updateUser(user.id, address: text);
                     }
+                    if (!ctx.mounted) return;
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
@@ -279,367 +329,392 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
     final groceryCategories = filteredCategories.where((c) => c.section == 'Grocery & Kitchen').toList();
     final snackCategories = filteredCategories.where((c) => c.section == 'Snacks & Drinks').toList();
-    final otherCategories = filteredCategories.where((c) => c.section != 'Grocery & Kitchen' && c.section != 'Snacks & Drinks').toList();
+    final householdCategories = filteredCategories
+        .where((c) => c.section != 'Grocery & Kitchen' && c.section != 'Snacks & Drinks')
+        .toList();
+
+    void openCategoryBrowser(Category cat) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CategoryProductsScreen(
+            initialCategoryId: cat.id,
+            preloadedCategories: categories,
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
-      backgroundColor: AppTheme.background,
-      bottomSheet: cart.totalItems > 0
-          ? Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                gradient: AppTheme.heroGradient,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.strongSaffron.withOpacity(0.32),
-                    blurRadius: 15,
-                    offset: const Offset(0, -4),
-                  )
-                ],
-              ),
-              child: SafeArea(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${cart.totalItems} ITEM${cart.totalItems == 1 ? '' : 'S'} • ₹${cart.totalAmount.toStringAsFixed(0)}',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13.5),
-                        ),
-                        const Text(
-                          'Extra charges may apply at checkout',
-                          style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w500),
-                        ),
-                      ],
-                    ),
-                    GestureDetector(
-                      onTap: () => cart.goToCart(),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Text(
-                              context.tr('view_cart'),
-                              style: const TextStyle(color: AppTheme.primaryDark, fontWeight: FontWeight.w900, fontSize: 13),
-                            ),
-                            const SizedBox(width: 4),
-                            const Icon(Icons.arrow_forward, size: 14, color: AppTheme.strongSaffron),
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          SafeArea(
+            top: false,
+            child: RefreshIndicator(
+              color: AppTheme.strongSaffron,
+              onRefresh: loadCategories,
+              child: CustomScrollView(
+                slivers: [
+                  // Blinkit Signature Golden-Amber Header with "8 minutes", Address, Wallet, Profile & White Search Bar
+                  SliverToBoxAdapter(
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Color(0xFFFFDF70),
+                            Color(0xFFFFEFA8),
+                            Color(0xFFFFFBEB),
+                            Colors.white,
                           ],
+                          stops: [0.0, 0.55, 0.85, 1.0],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          : null,
-      body: SafeArea(
-        top: false,
-        child: RefreshIndicator(
-          color: AppTheme.strongSaffron,
-          onRefresh: loadCategories,
-          child: CustomScrollView(
-            slivers: [
-              // AllBlink-style Warm Cream Categories Header with White Search Bar
-              SliverToBoxAdapter(
-                child: Container(
-                  color: AppTheme.background,
-                  padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 8, 16, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 10, 16, 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: GestureDetector(
-                              onTap: () => _showAddressSelectorSheet(context, cart),
-                              behavior: HitTestBehavior.opaque,
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.location_on_rounded, color: AppTheme.strongSaffron, size: 22),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        const Text('Categories · 8 mins', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppTheme.textSecondary)),
-                                        Row(
-                                          children: [
-                                            Flexible(
-                                              child: Text(
-                                                'Home - ${cart.activeAddress}',
-                                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                            const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.textPrimary, size: 18),
-                                          ],
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => _showAddressSelectorSheet(context, cart),
+                                  behavior: HitTestBehavior.opaque,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        context.tr('brand_in'),
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppTheme.textPrimary,
+                                          letterSpacing: -0.1,
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                      const SizedBox(height: 1),
+                                      Text(
+                                        context.tr('in_8_mins'),
+                                        style: const TextStyle(
+                                          fontSize: 26,
+                                          fontWeight: FontWeight.w900,
+                                          color: AppTheme.textPrimary,
+                                          letterSpacing: -0.7,
+                                          height: 1.08,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Row(
+                                        children: [
+                                          const Text(
+                                            'HOME',
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w900,
+                                              color: AppTheme.textPrimary,
+                                            ),
+                                          ),
+                                          Flexible(
+                                            child: Text(
+                                              ' - ${cart.activeAddress}',
+                                              style: const TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: Color(0xFF374151),
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 2),
+                                          const Icon(Icons.arrow_drop_down_rounded, color: AppTheme.textPrimary, size: 20),
+                                        ],
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
+                              const SizedBox(width: 8),
+                              // Language Badge
+                              GestureDetector(
+                                onTap: () => showLanguagePickerSheet(context),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(20),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.06),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.translate_rounded, size: 13, color: AppTheme.strongSaffron),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        AppLocalizations.getOption(cart.languageCode).shortBadge,
+                                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: AppTheme.textPrimary),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 7),
+                              // Blinkit-style Wallet Pill
+                              GestureDetector(
+                                onTap: () => showKiranaWalletSheet(context),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(20),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.06),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.account_balance_wallet_rounded, size: 15, color: Color(0xFFB45309)),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '₹${cart.walletBalance.toStringAsFixed(0)}',
+                                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: AppTheme.textPrimary),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 7),
+                              // Blinkit-style Circular White Profile Icon
+                              GestureDetector(
+                                onTap: () => cart.goToProfile(),
+                                child: Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.06),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: cart.currentUser != null && cart.currentUser!.profileImage.isNotEmpty
+                                      ? AppImage(
+                                          imageUrl: cart.currentUser!.profileImage,
+                                          width: 36,
+                                          height: 36,
+                                          fit: BoxFit.cover,
+                                          errorWidget: const Icon(Icons.person_rounded, color: AppTheme.textPrimary, size: 20),
+                                        )
+                                      : const Icon(Icons.person_rounded, color: AppTheme.textPrimary, size: 20),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 8),
-                          GestureDetector(
-                            onTap: () => showKiranaWalletSheet(context),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: AppTheme.cardMintSoft,
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(color: const Color(0xFFBBF7D0)),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.account_balance_wallet_outlined, size: 14, color: AppTheme.accent),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    '₹${cart.walletBalance.toStringAsFixed(0)}',
-                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: AppTheme.textPrimary),
-                                  ),
-                                ],
+                          const SizedBox(height: 12),
+                          // Blinkit Crisp White Rounded Search Bar
+                          Container(
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: const Color(0xFFE5E7EB)),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.04),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: TextField(
+                              controller: _searchController,
+                              onChanged: (val) => setState(() => searchQuery = val),
+                              style: const TextStyle(color: AppTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                              decoration: InputDecoration(
+                                hintText: context.tr('search_categories'),
+                                hintStyle: const TextStyle(color: AppTheme.textSecondary, fontSize: 14, fontWeight: FontWeight.w500),
+                                prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.textPrimary, size: 22),
+                                suffixIcon: searchQuery.isNotEmpty
+                                    ? IconButton(
+                                        icon: const Icon(Icons.close, color: AppTheme.textSecondary, size: 18),
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          setState(() => searchQuery = '');
+                                        },
+                                      )
+                                    : const Icon(Icons.mic_none_rounded, color: AppTheme.textPrimary, size: 21),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                filled: false,
+                                contentPadding: const EdgeInsets.symmetric(vertical: 12),
                               ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      Container(
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppTheme.saffronBorder.withOpacity(0.7)),
+                    ),
+                  ),
+
+                  if (isLoading)
+                    const SliverFillRemaining(
+                      child: Center(child: CircularProgressIndicator(color: AppTheme.strongSaffron)),
+                    )
+                  else ...[
+                    // Section 1: Grocery & Kitchen (4-Column Blinkit Rounded-Square Grid)
+                    if (groceryCategories.isNotEmpty) ...[
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                          child: Text(
+                            context.tr('grocery_kitchen'),
+                            style: const TextStyle(
+                              fontSize: 18.5,
+                              fontWeight: FontWeight.w900,
+                              color: AppTheme.textPrimary,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
                         ),
-                        child: TextField(
-                          controller: _searchController,
-                          onChanged: (val) => setState(() => searchQuery = val),
-                          style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13.5, fontWeight: FontWeight.w500),
-                          decoration: InputDecoration(
-                            hintText: context.tr('search_categories'),
-                            hintStyle: const TextStyle(color: AppTheme.textSecondary, fontSize: 13.5),
-                            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.textSecondary, size: 20),
-                            suffixIcon: searchQuery.isNotEmpty
-                                ? IconButton(
-                                    icon: const Icon(Icons.close, color: AppTheme.textSecondary, size: 18),
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      setState(() => searchQuery = '');
-                                    },
-                                  )
-                                : const Icon(Icons.mic_none_rounded, color: AppTheme.textSecondary, size: 20),
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            filled: false,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                      ),
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        sliver: SliverGrid(
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 4,
+                            childAspectRatio: 0.64,
+                            crossAxisSpacing: 10,
+                            mainAxisSpacing: 14,
+                          ),
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final cat = groceryCategories[index];
+                              return BlinkitCategoryTile(
+                                category: cat,
+                                isSelected: cart.selectedCategory == cat.id,
+                                onTap: () => openCategoryBrowser(cat),
+                              );
+                            },
+                            childCount: groceryCategories.length,
                           ),
                         ),
                       ),
                     ],
-                  ),
-                ),
-              ),
 
-              if (isLoading)
-                const SliverFillRemaining(
-                  child: Center(child: CircularProgressIndicator(color: AppTheme.blinkitGreen)),
-                )
-              else ...[
-                // Section 1: Grocery & Kitchen
-                if (groceryCategories.isNotEmpty) ...[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-                      child: Text(
-                        context.tr('grocery_kitchen'),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF1E293B),
-                          letterSpacing: -0.3,
+                    // Section 2: Snacks & Drinks (4-Column Blinkit Rounded-Square Grid)
+                    if (snackCategories.isNotEmpty) ...[
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 22, 16, 12),
+                          child: Text(
+                            context.tr('snacks_drinks'),
+                            style: const TextStyle(
+                              fontSize: 18.5,
+                              fontWeight: FontWeight.w900,
+                              color: AppTheme.textPrimary,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    sliver: SliverGrid(
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        childAspectRatio: 0.78,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 14,
-                      ),
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) => _CategoryGridCard(category: groceryCategories[index]),
-                        childCount: groceryCategories.length,
-                      ),
-                    ),
-                  ),
-                ],
-
-                // Section 2: Snacks & Drinks
-                if (snackCategories.isNotEmpty) ...[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 28, 16, 12),
-                      child: Text(
-                        context.tr('snacks_drinks'),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF1E293B),
-                          letterSpacing: -0.3,
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        sliver: SliverGrid(
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 4,
+                            childAspectRatio: 0.64,
+                            crossAxisSpacing: 10,
+                            mainAxisSpacing: 14,
+                          ),
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final cat = snackCategories[index];
+                              return BlinkitCategoryTile(
+                                category: cat,
+                                isSelected: cart.selectedCategory == cat.id,
+                                onTap: () => openCategoryBrowser(cat),
+                              );
+                            },
+                            childCount: snackCategories.length,
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    sliver: SliverGrid(
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        childAspectRatio: 0.78,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 14,
-                      ),
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) => _CategoryGridCard(category: snackCategories[index]),
-                        childCount: snackCategories.length,
-                      ),
-                    ),
-                  ),
-                ],
+                    ],
 
-                // Other remaining categories
-                if (otherCategories.isNotEmpty) ...[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 28, 16, 12),
-                      child: Text(
-                        context.tr('more_categories'),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF1E293B),
-                          letterSpacing: -0.3,
+                    // Section 3: Household & Essentials (4-Column Blinkit Rounded-Square Grid)
+                    if (householdCategories.isNotEmpty) ...[
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 22, 16, 12),
+                          child: Text(
+                            context.tr('household_essentials'),
+                            style: const TextStyle(
+                              fontSize: 18.5,
+                              fontWeight: FontWeight.w900,
+                              color: AppTheme.textPrimary,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    sliver: SliverGrid(
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        childAspectRatio: 0.78,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 14,
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        sliver: SliverGrid(
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 4,
+                            childAspectRatio: 0.64,
+                            crossAxisSpacing: 10,
+                            mainAxisSpacing: 14,
+                          ),
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final cat = householdCategories[index];
+                              return BlinkitCategoryTile(
+                                category: cat,
+                                isSelected: cart.selectedCategory == cat.id,
+                                onTap: () => openCategoryBrowser(cat),
+                              );
+                            },
+                            childCount: householdCategories.length,
+                          ),
+                        ),
                       ),
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) => _CategoryGridCard(category: otherCategories[index]),
-                        childCount: otherCategories.length,
-                      ),
+                    ],
+
+                    SliverToBoxAdapter(
+                      child: SizedBox(height: cart.totalItems > 0 ? 110 : 48),
                     ),
-                  ),
+                  ],
                 ],
-
-                SliverToBoxAdapter(
-                  child: SizedBox(height: cart.totalItems > 0 ? 120 : 60),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CategoryGridCard extends StatelessWidget {
-  final Category category;
-  const _CategoryGridCard({required this.category});
-
-  Color _getCardColor(String id) {
-    final colors = [
-      const Color(0xFFE8F8F5), // Light mint
-      const Color(0xFFEFF6FF), // Soft sky blue
-      const Color(0xFFFEFCE8), // Cream yellow
-      const Color(0xFFFFF1F2), // Soft rose
-      const Color(0xFFF5F3FF), // Light lavender
-      const Color(0xFFFFF7ED), // Light peach
-    ];
-    return colors[id.hashCode.abs() % colors.length];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cart = context.watch<CartProvider>();
-    final isSelected = cart.selectedCategory == category.id;
-    final cardBg = _getCardColor(category.id);
-
-    return GestureDetector(
-      onTap: () {
-        context.read<CartProvider>().selectCategoryAndGoHome(category.id);
-      },
-      child: Column(
-        children: [
-          // AllBlink-style White Circular Category Tile on Cream Background
-          Container(
-            width: 78,
-            height: 78,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: isSelected ? AppTheme.strongSaffron : AppTheme.saffronBorder.withOpacity(0.75),
-                width: isSelected ? 2.2 : 1.2,
-              ),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 3)),
-              ],
-            ),
-            padding: const EdgeInsets.all(6),
-            child: ClipOval(
-              child: category.image.isNotEmpty
-                  ? AppImage(
-                      imageUrl: category.image,
-                      width: 68,
-                      height: 68,
-                      fit: BoxFit.cover,
-                      errorWidget: Center(child: Text(category.icon, style: const TextStyle(fontSize: 30))),
-                    )
-                  : Center(child: Text(category.icon, style: const TextStyle(fontSize: 30))),
-            ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 36,
-            child: Text(
-              category.displayName(cart.languageCode),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
-                color: isSelected ? AppTheme.strongSaffron : AppTheme.textPrimary,
-                height: 1.2,
               ),
             ),
           ),
+
+          // Blinkit Floating Green "View cart" Capsule Pill
+          if (cart.totalItems > 0)
+            const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 6,
+              child: BlinkitFloatingCartPill(),
+            ),
         ],
       ),
     );
