@@ -19,6 +19,7 @@ import UserManager from './components/admin/UserManager';
 import PriceRequestManager from './components/admin/PriceRequestManager';
 import BannerManager from './components/admin/BannerManager';
 import CouponManager from './components/admin/CouponManager';
+import ReportsManager from './components/admin/ReportsManager';
 
 import { Smartphone, Monitor, ArrowRight } from 'lucide-react';
 
@@ -39,7 +40,7 @@ export default function App() {
   const [isAdminAuthOpen, setIsAdminAuthOpen] = useState(false);
 
   // Admin Tab State: persisted across page refreshes via URL hash & localStorage
-  const VALID_TABS = ['dashboard', 'customers', 'store-managers', 'stores', 'items', 'categories', 'drivers', 'orders', 'price-requests', 'banners', 'coupons', 'rider'];
+  const VALID_TABS = ['dashboard', 'reports', 'customers', 'store-managers', 'stores', 'items', 'categories', 'drivers', 'orders', 'price-requests', 'banners', 'coupons', 'rider'];
   const [liveToast, setLiveToast] = useState(null);
   const [adminTab, setAdminTab] = useState(() => {
     const hashTab = window.location.hash.replace(/^#/, '');
@@ -143,7 +144,7 @@ export default function App() {
     if (currentUser.role === 'Delivery Partner' && adminTab !== 'rider') {
       setAdminTab('rider');
     } else if (['Shopkeeper', 'Store Manager'].includes(currentUser.role)) {
-      const allowed = ['dashboard', 'items', 'orders', 'price-requests'];
+      const allowed = ['dashboard', 'reports', 'items', 'orders', 'price-requests'];
       if (!allowed.includes(adminTab)) setAdminTab('items');
     }
   }, [currentUser, adminTab]);
@@ -327,6 +328,11 @@ export default function App() {
     const storeId = (currentUser?.role === 'Shopkeeper' || currentUser?.role === 'Store Manager') ? currentUser.storeId : null;
     await apiClient.removeInventory(productId, storeId);
     loadData(currentUser);
+  };
+
+  const handleUpdateProductTax = async (id, taxData) => {
+    await apiClient.updateProductTax(id, taxData);
+    await loadData(currentUser);
   };
 
   const handleDeleteItem = async (id) => {
@@ -559,11 +565,19 @@ export default function App() {
                     onNavigate={(tab) => {
                       const role = currentUser.role;
                       if (role === 'Admin' || role === 'Super Admin') {
-                        if (['dashboard', 'customers', 'store-managers', 'stores', 'items', 'categories', 'drivers', 'orders', 'price-requests', 'banners', 'coupons'].includes(tab)) setAdminTab(tab);
+                        if (['dashboard', 'reports', 'customers', 'store-managers', 'stores', 'items', 'categories', 'drivers', 'orders', 'price-requests', 'banners', 'coupons'].includes(tab)) setAdminTab(tab);
                       } else if (role === 'Shopkeeper' || role === 'Store Manager') {
-                        if (['dashboard', 'items', 'orders', 'price-requests'].includes(tab)) setAdminTab(tab);
+                        if (['dashboard', 'reports', 'items', 'orders', 'price-requests'].includes(tab)) setAdminTab(tab);
                       }
                     }}
+                  />
+                )}
+
+                {/* Reports, Collection & GST Tax Ledger (Admin & Shopkeeper) */}
+                {adminTab === 'reports' && ['Shopkeeper', 'Store Manager', 'Admin', 'Super Admin'].includes(currentUser.role) && (
+                  <ReportsManager
+                    stores={stores}
+                    currentUser={currentUser}
                   />
                 )}
 
@@ -625,6 +639,7 @@ export default function App() {
                     onUpdateStock={handleUpdateStock}
                     onDeleteItem={handleDeleteItem}
                     onCreatePriceRequest={handleCreatePriceRequest}
+                    onUpdateProductTax={handleUpdateProductTax}
                     currentUser={currentUser}
                   />
                 )}
@@ -658,6 +673,7 @@ export default function App() {
                     orders={orders}
                     onUpdateOrderStatus={handleUpdateOrderStatus}
                     onAssignRider={handleAssignRider}
+                    onRefresh={() => loadData(currentUser)}
                     currentUser={currentUser}
                     drivers={users.filter(u => u.role === 'Delivery Partner')} 
                   />

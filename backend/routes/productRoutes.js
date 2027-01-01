@@ -196,6 +196,7 @@ const LIGHTWEIGHT_PRODUCT_PIPELINE = [
 
 import { getCachedImage, setCachedImage, sendCachedImage, invalidateCachedImage } from '../utils/imageCache.js';
 import { translateTextInstant, autoTranslateGroceryText, hasCompleteTranslations } from '../utils/autoTranslate.js';
+import { resolveProductTaxMeta } from '../utils/invoiceGenerator.js';
 
 // GET /api/products/:id/image
 // Serve binary image for products stored as base64 data URIs (cached in RAM for <1ms hits)
@@ -331,6 +332,8 @@ router.get('/', async (req, res) => {
               .catch(() => {});
           }
 
+          const taxMeta = resolveProductTaxMeta(prod);
+
           return {
             id: prod.id,
             name: prod.name,
@@ -341,6 +344,10 @@ router.get('/', async (req, res) => {
             price: Number(price),
             mrp: Number(mrp),
             stock: Number(stock),
+            hsnCode: taxMeta.hsnCode,
+            gstRate: taxMeta.gstRate,
+            upc: taxMeta.upc,
+            hasExplicitHsn: Boolean(prod.hsnCode && String(prod.hsnCode).trim()),
             isAnimation: Boolean(prod.isAnimation),
             visibleBranches: prod.visibleBranches || ['all'],
             storeId: targetStoreId,
@@ -377,6 +384,7 @@ router.get('/', async (req, res) => {
           }
           const defaultPrice = prodObj.defaultPrice || prodObj.price || (inv ? (inv.price || inv.sellingPrice) : (prodObj.mrp || 30));
           const mrp = prodObj.mrp || (inv ? inv.mrp : defaultPrice);
+          const taxMeta = resolveProductTaxMeta(prodObj);
 
           return {
             ...prodObj,
@@ -385,6 +393,10 @@ router.get('/', async (req, res) => {
             defaultPrice,
             mrp,
             stock: totalStock,
+            hsnCode: taxMeta.hsnCode,
+            gstRate: taxMeta.gstRate,
+            upc: taxMeta.upc,
+            hasExplicitHsn: Boolean(prodObj.hsnCode && String(prodObj.hsnCode).trim()),
             isAnimation: Boolean(prodObj.isAnimation),
             visibleBranches: prodObj.visibleBranches || ['all'],
             inStore: true
@@ -417,7 +429,11 @@ router.post('/', authMiddleware, requireAdmin, async (req, res) => {
       visibleBranches,
       defaultPrice,
       price,
-      mrp
+      mrp,
+      hsnCode,
+      gstRate,
+      upc,
+      barcode
     } = req.body;
 
     if (!name) {
@@ -449,7 +465,11 @@ router.post('/', authMiddleware, requireAdmin, async (req, res) => {
       storeId: null, // Master catalog product
       defaultPrice: priceVal,
       price: priceVal,
-      mrp: mrpVal
+      mrp: mrpVal,
+      hsnCode: hsnCode ? String(hsnCode).trim() : '',
+      gstRate: (gstRate !== undefined && gstRate !== null && gstRate !== '') ? Number(gstRate) : null,
+      upc: upc ? String(upc).trim() : (barcode ? String(barcode).trim() : ''),
+      barcode: barcode ? String(barcode).trim() : (upc ? String(upc).trim() : '')
     };
 
     if (isMongoConnected) {
@@ -477,7 +497,11 @@ router.put('/:id', authMiddleware, requireAdmin, async (req, res) => {
       visibleBranches,
       defaultPrice,
       price,
-      mrp
+      mrp,
+      hsnCode,
+      gstRate,
+      upc,
+      barcode
     } = req.body;
 
     if (isMongoConnected) {
@@ -499,6 +523,12 @@ router.put('/:id', authMiddleware, requireAdmin, async (req, res) => {
       if (defaultPrice !== undefined) updateData.defaultPrice = Number(defaultPrice);
       if (price !== undefined) updateData.price = Number(price);
       if (mrp !== undefined) updateData.mrp = Number(mrp);
+      if (hsnCode !== undefined) updateData.hsnCode = String(hsnCode || '').trim();
+      if (gstRate !== undefined) {
+        updateData.gstRate = (gstRate === '' || gstRate === null) ? null : Number(gstRate);
+      }
+      if (upc !== undefined) updateData.upc = String(upc || '').trim();
+      if (barcode !== undefined) updateData.barcode = String(barcode || '').trim();
 
       const updated = await Product.findOneAndUpdate(
         { id: req.params.id },
@@ -526,6 +556,38 @@ router.put('/:id', authMiddleware, requireAdmin, async (req, res) => {
     return res.status(500).json({ error: 'MongoDB required' });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// PATCH /api/products/:id/tax (Shopkeeper or Admin quick update of HSN Code, GST Rate %, and UPC)
+router.patch('/:id/tax', authMiddleware, requireShopkeeper, async (req, res) => {
+  try {
+    if (!isMongoConnected) return res.status(503).json({ error: 'Database unavailable' });
+    const { hsnCode, gstRate, upc } = req.body;
+    const updateData = {};
+    if (hsnCode !== undefined) updateData.hsnCode = String(hsnCode || '').trim();
+    if (gstRate !== undefined) {
+      updateData.gstRate = (gstRate === '' || gstRate === null) ? null : Math.max(0, Number(gstRate));
+    }
+    if (upc !== undefined) {
+      updateData.upc = String(upc || '').trim();
+      updateData.barcode = String(upc || '').trim();
+    }
+    const updated = await Product.findOneAndUpdate(
+      { id: req.params.id },
+      { $set: updateData },
+      { new: true }
+    );
+    if (!updated) return res.status(404).json({ error: 'Product not found' });
+    const meta = resolveProductTaxMeta(updated);
+    return res.json({
+      ...updated.toObject(),
+      hsnCode: meta.hsnCode,
+      gstRate: meta.gstRate,
+      upc: meta.upc
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
   }
 });
 

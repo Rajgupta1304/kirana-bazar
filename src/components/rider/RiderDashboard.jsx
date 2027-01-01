@@ -18,7 +18,8 @@ import {
   ChevronRight,
   ShieldCheck,
   Zap,
-  KeyRound
+  KeyRound,
+  FileText
 } from 'lucide-react';
 
 export default function RiderDashboard({ orders, onUpdateOrderStatus, currentUser, onLogout }) {
@@ -423,6 +424,25 @@ export default function RiderDashboard({ orders, onUpdateOrderStatus, currentUse
                         {order.paymentMethod || 'UPI Prepaid'}
                       </span>
                     </div>
+                  </div>
+
+                  {/* Shopkeeper Handover Tax Invoice Banner for Rider */}
+                  <div className="px-4 sm:px-5 py-2.5 bg-amber-50/80 border-b border-amber-100 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs">
+                      <FileText className="w-4 h-4 text-amber-700 flex-shrink-0" />
+                      <span className="font-bold text-amber-950">
+                        {isPickup || order.status === 'ASSIGNED_TO_RIDER'
+                          ? 'Collect Printed Customer Tax Invoice from Shopkeeper at Pickup'
+                          : `Customer Tax Invoice ${order.invoiceNumber ? `(#${order.invoiceNumber})` : 'Attached'}`}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => apiClient.openOrderInvoiceWindow(order.id, { autoPrint: false })}
+                      className="px-2.5 py-1 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[11px] font-extrabold transition flex items-center gap-1"
+                    >
+                      <FileText className="w-3 h-3" /> View Tax Invoice
+                    </button>
                   </div>
 
                   {/* Route & Location Details */}

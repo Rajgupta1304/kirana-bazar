@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { ShoppingBag, ArrowRight, CheckCircle2, Clock, Bike, Store, X, Search, Printer, XCircle } from 'lucide-react';
+import { ShoppingBag, ArrowRight, CheckCircle2, Clock, Bike, Store, X, Search, Printer, XCircle, FileText, Download } from 'lucide-react';
+import { apiClient } from '../../api/client';
 
-export default function OrderFulfillment({ orders, onUpdateOrderStatus, onAssignRider, currentUser, drivers = [] }) {
+export default function OrderFulfillment({ orders, onUpdateOrderStatus, onAssignRider, onRefresh, currentUser, drivers = [] }) {
   const [assignModalOpen, setAssignModalOpen] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
   const [viewMode, setViewMode] = useState('ACTIVE'); // ACTIVE | COMPLETED | CANCELLED
   const [searchTerm, setSearchTerm] = useState('');
+  const [generatingInvoiceId, setGeneratingInvoiceId] = useState(null);
 
   const isShopkeeper = currentUser?.role === 'Shopkeeper' || currentUser?.role === 'Store Manager';
 
@@ -72,38 +74,22 @@ export default function OrderFulfillment({ orders, onUpdateOrderStatus, onAssign
     }
   };
 
-  const handlePrintSlip = (order) => {
-    const win = window.open('', '_blank', 'width=420,height=640');
-    if (!win) return;
-    const itemsHtml = (order.items || []).map(i => `
-      <tr>
-        <td style="padding:4px 0;">${i.quantity} × ${i.name}</td>
-        <td style="text-align:right;padding:4px 0;">₹${(Number(i.unitPrice || i.price || 0) * Number(i.quantity || 1)).toFixed(0)}</td>
-      </tr>
-    `).join('');
-    win.document.write(`<!doctype html><html><head><title>Invoice #${order.id}</title></head><body style="font-family:system-ui,sans-serif;padding:16px;max-width:360px;margin:0 auto;">
-      <h2 style="margin:0;">DMR Kirana's</h2>
-      <p style="margin:2px 0 12px;font-size:12px;color:#555;">Packing Slip & Customer Invoice</p>
-      <hr/>
-      <p style="font-size:12px;margin:6px 0;"><strong>Order:</strong> #${order.id}<br/>
-      <strong>Date:</strong> ${new Date(order.createdAt || Date.now()).toLocaleString('en-IN')}<br/>
-      <strong>Customer:</strong> ${order.customerName} (${order.customerPhone || ''})<br/>
-      <strong>Address:</strong> ${order.address}<br/>
-      <strong>Payment:</strong> ${order.paymentMethod || 'COD'} (${order.paymentStatus || 'PENDING'})</p>
-      ${order.deliveryInstructions ? `<p style="font-size:11px;background:#fef3c7;padding:6px;border-radius:6px;"><strong>Note:</strong> ${order.deliveryInstructions}</p>` : ''}
-      <hr/>
-      <table style="width:100%;font-size:12px;border-collapse:collapse;">${itemsHtml}</table>
-      <hr/>
-      <table style="width:100%;font-size:12px;">
-        <tr><td>Item Total</td><td style="text-align:right;">₹${order.totalAmount || 0}</td></tr>
-        ${order.discountAmount > 0 ? `<tr><td>Coupon (${order.couponCode})</td><td style="text-align:right;color:green;">-₹${order.discountAmount}</td></tr>` : ''}
-        <tr><td>Delivery Fee</td><td style="text-align:right;">${(order.deliveryFee || 0) > 0 ? '₹' + order.deliveryFee : 'FREE'}</td></tr>
-        ${order.tip > 0 ? `<tr><td>Rider Tip</td><td style="text-align:right;">₹${order.tip}</td></tr>` : ''}
-        <tr><td><strong>Grand Total</strong></td><td style="text-align:right;"><strong>₹${order.grandTotal}</strong></td></tr>
-      </table>
-      <script>window.onload = () => { window.print(); };</script>
-    </body></html>`);
-    win.document.close();
+  const handleGenerateAndOpenBlinkitInvoice = async (order, { autoPrint = true, handoverToRider = false } = {}) => {
+    try {
+      setGeneratingInvoiceId(order.id);
+      await apiClient.generateOrderInvoice(order.id, handoverToRider || Boolean(order.handoverWithInvoice) || true);
+      apiClient.openOrderInvoiceWindow(order.id, { autoPrint });
+      if (handoverToRider && getStatus(order) === 'ASSIGNED_TO_RIDER') {
+        await onUpdateOrderStatus(order.id, 'PICKED_UP');
+      } else {
+        onRefresh?.();
+      }
+    } catch (err) {
+      // Fallback: open invoice view directly
+      apiClient.openOrderInvoiceWindow(order.id, { autoPrint });
+    } finally {
+      setGeneratingInvoiceId(null);
+    }
   };
 
   return (
@@ -185,9 +171,9 @@ export default function OrderFulfillment({ orders, onUpdateOrderStatus, onAssign
                               </span>
                               <span className="text-green-700">₹{order.grandTotal}</span>
                               <button
-                                onClick={() => handlePrintSlip(order)}
-                                className="p-1 text-gray-400 hover:text-gray-700 rounded"
-                                title="Print Packing Slip / Invoice"
+                                onClick={() => handleGenerateAndOpenBlinkitInvoice(order, { autoPrint: true })}
+                                className="p-1 text-emerald-700 hover:bg-emerald-50 rounded"
+                                title="Generate & Print Blinkit Tax Invoice"
                               >
                                 <Printer className="w-3.5 h-3.5" />
                               </button>
@@ -196,7 +182,13 @@ export default function OrderFulfillment({ orders, onUpdateOrderStatus, onAssign
 
                           <div className="space-y-0.5 text-[11px]">
                             <p className="font-bold text-gray-900">{order.customerName} <span className="text-[10px] font-semibold text-gray-400">({order.paymentMethod || 'COD'})</span></p>
-                            <p className="text-gray-500 truncate">{order.address}</p>
+                            <p className="text-gray-500 line-clamp-2" title={order.address}>{order.address}</p>
+                            {order.invoiceNumber ? (
+                              <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold mt-1">
+                                <FileText className="w-3 h-3 text-emerald-600" />
+                                <span>Tax Inv: {order.invoiceNumber}</span>
+                              </div>
+                            ) : null}
                             {order.deliveryInstructions && (
                               <p className="text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded font-semibold mt-0.5">Note: {order.deliveryInstructions}</p>
                             )}
@@ -240,6 +232,35 @@ export default function OrderFulfillment({ orders, onUpdateOrderStatus, onAssign
                             </div>
                           )}
 
+                          {/* Blinkit Tax Invoice Generation & Rider Pickup Handover Controls */}
+                          <div className="pt-1 space-y-1.5">
+                            <button
+                              onClick={() => handleGenerateAndOpenBlinkitInvoice(order, { autoPrint: true })}
+                              disabled={generatingInvoiceId === order.id}
+                              className="w-full py-1.5 px-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-extrabold rounded-lg transition flex items-center justify-center gap-1.5"
+                            >
+                              <FileText className="w-3.5 h-3.5 text-emerald-700" />
+                              <span>
+                                {generatingInvoiceId === order.id
+                                  ? 'Generating Tax Invoice...'
+                                  : order.invoiceNumber
+                                    ? 'Print / Give Blinkit Tax Invoice'
+                                    : 'Generate Blinkit Tax Invoice'}
+                              </span>
+                            </button>
+
+                            {status === 'ASSIGNED_TO_RIDER' && (
+                              <button
+                                onClick={() => handleGenerateAndOpenBlinkitInvoice(order, { autoPrint: true, handoverToRider: true })}
+                                className="w-full py-2 px-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-black rounded-lg transition flex items-center justify-center gap-1.5 shadow-sm"
+                                title="Generate Tax Invoice for Customer & Handover Package to Rider"
+                              >
+                                <Printer className="w-3.5 h-3.5" />
+                                <span>Print Invoice &amp; Handover to Rider</span>
+                              </button>
+                            )}
+                          </div>
+
                           {nextStatus && !['PENDING', 'PLACED'].includes(status) && (
                             <button
                               onClick={() => onUpdateOrderStatus(order.id, nextStatus)}
@@ -274,27 +295,34 @@ export default function OrderFulfillment({ orders, onUpdateOrderStatus, onAssign
             <thead className="bg-gray-50 text-gray-500 uppercase text-[10px] font-black border-b">
               <tr>
                 <th className="px-4 py-3">Order ID</th>
-                <th className="px-4 py-3">Customer</th>
+                <th className="px-4 py-3">Invoice No.</th>
+                <th className="px-4 py-3">Customer &amp; Address</th>
                 <th className="px-4 py-3">Items</th>
                 <th className="px-4 py-3">Payment</th>
                 <th className="px-4 py-3">Total</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Invoice</th>
+                <th className="px-4 py-3 text-right">Tax Invoice</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {(viewMode === 'COMPLETED' ? completedOrders : cancelledOrders).length === 0 ? (
-                <tr><td colSpan="7" className="text-center py-8 text-gray-400 font-semibold">No orders in this list.</td></tr>
+                <tr><td colSpan="8" className="text-center py-8 text-gray-400 font-semibold">No orders in this list.</td></tr>
               ) : (
                 (viewMode === 'COMPLETED' ? completedOrders : cancelledOrders).map((order) => (
                   <tr key={order.id} className="hover:bg-gray-50/60">
                     <td className="px-4 py-3 font-black text-gray-900">#{order.id}</td>
+                    <td className="px-4 py-3 font-mono text-[11px] text-emerald-800 font-bold">
+                      {order.invoiceNumber || (viewMode === 'COMPLETED' ? 'Auto-Ready' : '-')}
+                    </td>
                     <td className="px-4 py-3">
                       <p className="font-bold text-gray-900">{order.customerName}</p>
-                      <p className="text-[11px] text-gray-500 truncate max-w-[200px]">{order.address}</p>
+                      <p className="text-[11px] text-gray-500 truncate max-w-[220px]" title={order.address}>{order.address}</p>
                     </td>
                     <td className="px-4 py-3 text-gray-600">{order.items?.length || 0} item(s)</td>
-                    <td className="px-4 py-3 font-bold text-gray-700">{order.paymentMethod || 'COD'}</td>
+                    <td className="px-4 py-3 font-bold text-gray-700">
+                      {order.paymentMethod || 'COD'}
+                      {order.walletUsed > 0 && <span className="block text-[10px] text-emerald-700">+₹{order.walletUsed} Wallet</span>}
+                    </td>
                     <td className="px-4 py-3 font-black text-green-700">₹{order.grandTotal}</td>
                     <td className="px-4 py-3">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-black inline-flex items-center gap-1 ${viewMode === 'COMPLETED' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
@@ -304,12 +332,25 @@ export default function OrderFulfillment({ orders, onUpdateOrderStatus, onAssign
                       {order.cancelReason && <p className="text-[10px] text-red-500 mt-0.5">{order.cancelReason}</p>}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => handlePrintSlip(order)}
-                        className="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-lg font-bold text-gray-700 inline-flex items-center gap-1"
-                      >
-                        <Printer className="w-3.5 h-3.5" /> Print
-                      </button>
+                      {viewMode === 'COMPLETED' ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            onClick={() => apiClient.openOrderInvoiceWindow(order.id, { autoPrint: false })}
+                            className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg font-bold inline-flex items-center gap-1"
+                            title="View / Download Blinkit Tax Invoice"
+                          >
+                            <Download className="w-3.5 h-3.5" /> View PDF
+                          </button>
+                          <button
+                            onClick={() => handleGenerateAndOpenBlinkitInvoice(order, { autoPrint: true })}
+                            className="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-lg font-bold text-gray-700 inline-flex items-center gap-1"
+                          >
+                            <Printer className="w-3.5 h-3.5" /> Print
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-gray-400 text-[11px]">Cancelled</span>
+                      )}
                     </td>
                   </tr>
                 ))

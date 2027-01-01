@@ -22,12 +22,14 @@ import {
 
 const TAB_TITLES = {
   dashboard: { title: 'Dashboard Overview', section: 'Main' },
+  reports: { title: 'Reports & Collection', section: 'Finance & GST' },
   stores: { title: 'Store Management', section: 'Stores & Network' },
   'store-managers': { title: 'Store Managers', section: 'People & Access' },
   categories: { title: 'Categories & Brands', section: 'Catalog' },
   items: { title: 'Master Catalog', section: 'Catalog' },
   'price-requests': { title: 'Branch Price Requests', section: 'Catalog' },
   banners: { title: 'Banners & Advertisements', section: 'Catalog' },
+  coupons: { title: 'Coupons & Promos', section: 'Catalog' },
   orders: { title: 'Orders & Fulfillment', section: 'Logistics' },
   drivers: { title: 'Delivery Fleet', section: 'Logistics' },
   customers: { title: 'Customer Directory', section: 'People & Access' }

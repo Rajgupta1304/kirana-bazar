@@ -13,6 +13,12 @@ import { createNotification } from './notificationRoutes.js';
 import { calculateCouponDiscount } from './couponRoutes.js';
 import { authMiddleware, requireShopkeeper } from '../middleware/authMiddleware.js';
 import { emitRealtimeEvent } from '../utils/realtime.js';
+import {
+  resolveProductTaxMeta,
+  ensureOrderInvoice,
+  buildInvoicePayload,
+  renderBlinkitInvoiceHtml
+} from '../utils/invoiceGenerator.js';
 
 const router = express.Router();
 
@@ -176,6 +182,12 @@ router.post('/', authMiddleware, async (req, res) => {
         ? approvedPrice
         : (masterProd?.defaultPrice || masterProd?.price || inventory.price || inventory.sellingPrice || 30);
 
+      const itemMrp = Math.max(
+        Number(masterProd?.mrp || inventory?.mrp || itemPrice),
+        itemPrice
+      );
+      const taxMeta = resolveProductTaxMeta(masterProd || item, masterProd);
+
       const itemTotal = itemPrice * qty;
       totalAmount += itemTotal;
 
@@ -184,6 +196,10 @@ router.post('/', authMiddleware, async (req, res) => {
         name: masterProd?.name || item.name || 'Grocery Item',
         quantity: qty,
         unitPrice: itemPrice,
+        mrp: itemMrp,
+        hsnCode: taxMeta.hsnCode,
+        gstRate: taxMeta.gstRate,
+        upc: taxMeta.upc,
         total: itemTotal,
         unit: masterProd?.unit || item.unit || '1 unit',
         id: pId,
@@ -338,7 +354,7 @@ router.post('/', authMiddleware, async (req, res) => {
 // PATCH /api/orders/:id/status
 router.patch('/:id/status', authMiddleware, async (req, res) => {
   try {
-    const { status, orderStatus, cancelReason } = req.body;
+    const { status, orderStatus, cancelReason, handoverWithInvoice } = req.body;
     const targetStatus = (orderStatus || status || '').toUpperCase();
 
     const VALID_STATUSES = ['PLACED', 'CONFIRMED', 'PICKING', 'PACKED', 'READY_FOR_PICKUP', 'ASSIGNED_TO_RIDER', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'];
@@ -403,6 +419,22 @@ router.patch('/:id/status', authMiddleware, async (req, res) => {
       orderStatus: targetStatus,
       status: targetStatus
     };
+    if (handoverWithInvoice !== undefined) {
+      updateFields.handoverWithInvoice = Boolean(handoverWithInvoice);
+    } else if (['PICKED_UP', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(targetStatus) && existingOrder.invoiceNumber) {
+      updateFields.handoverWithInvoice = true;
+    }
+    if (['PACKED', 'READY_FOR_PICKUP', 'ASSIGNED_TO_RIDER', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(targetStatus) && !existingOrder.invoiceNumber) {
+      const withInv = await ensureOrderInvoice(existingOrder, req.user.name || req.user.role || 'Shopkeeper');
+      if (withInv?.invoiceNumber) {
+        updateFields.invoiceNumber = withInv.invoiceNumber;
+        updateFields.invoiceGeneratedAt = withInv.invoiceGeneratedAt || new Date();
+        updateFields.invoiceGeneratedBy = withInv.invoiceGeneratedBy || req.user.name || req.user.role || 'Shopkeeper';
+      }
+      if (['PICKED_UP', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(targetStatus)) {
+        updateFields.handoverWithInvoice = true;
+      }
+    }
     if (targetStatus === 'CANCELLED' && cancelReason) {
       updateFields.cancelReason = String(cancelReason).trim().slice(0, 200);
     }
@@ -561,6 +593,14 @@ router.post('/:id/assign', authMiddleware, requireShopkeeper, async (req, res) =
     order.deliveryPartnerId = rider.id;
     order.driverName = rider.name;
     order.driverPhone = rider.phone;
+    if (!order.invoiceNumber) {
+      const withInv = await ensureOrderInvoice(order, req.user.name || 'Shopkeeper');
+      if (withInv?.invoiceNumber) {
+        order.invoiceNumber = withInv.invoiceNumber;
+        order.invoiceGeneratedAt = withInv.invoiceGeneratedAt || new Date();
+        order.invoiceGeneratedBy = withInv.invoiceGeneratedBy || req.user.name || 'Shopkeeper';
+      }
+    }
     await order.save();
 
     await createNotification(order.userId, order.id, 'Rider Assigned', `${rider.name} is heading to the store.`);
@@ -576,6 +616,115 @@ router.post('/:id/assign', authMiddleware, requireShopkeeper, async (req, res) =
     return res.json(order);
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// Helper: Verify caller can view an order's Tax Invoice (Admin, Store Staff, Customer owner, or Assigned Rider)
+async function authorizeOrderInvoiceAccess(req, order) {
+  const isAdmin = ['Admin', 'Super Admin'].includes(req.user.role);
+  const isOwner = req.user.role === 'Customer' && order.userId === req.user.id;
+  const isAssignedRider =
+    req.user.role === 'Delivery Partner' &&
+    (order.driverId === req.user.id ||
+      order.deliveryPartnerId === req.user.id ||
+      order.orderStatus === 'READY_FOR_PICKUP');
+  let isStoreStaff = false;
+  if (req.user.role === 'Shopkeeper' || req.user.role === 'Store Manager') {
+    const storeIds = await getShopkeeperStoreIds(req.user);
+    isStoreStaff = storeIds.includes(order.storeId) || order.shopkeeperId === req.user.id;
+  }
+  return isAdmin || isOwner || isAssignedRider || isStoreStaff;
+}
+
+// POST /api/orders/:id/invoice/generate (Shopkeeper / Admin explicitly generates Blinkit Tax Invoice & marks Rider Handover ready)
+router.post('/:id/invoice/generate', authMiddleware, requireShopkeeper, async (req, res) => {
+  try {
+    if (!isMongoConnected) return res.status(503).json({ error: 'Database unavailable' });
+    const order = await Order.findOne({ id: req.params.id });
+    if (!order) return res.status(404).json({ error: 'Order not found' });
+
+    const allowed = await authorizeOrderInvoiceAccess(req, order);
+    if (!allowed) return res.status(403).json({ error: 'Forbidden.' });
+
+    const ensured = await ensureOrderInvoice(order, req.user.name || req.user.role || 'Shopkeeper');
+    const handover = req.body?.handoverWithInvoice !== undefined ? Boolean(req.body.handoverWithInvoice) : true;
+
+    const updated = await Order.findOneAndUpdate(
+      { id: order.id },
+      {
+        $set: {
+          invoiceNumber: ensured.invoiceNumber,
+          invoiceGeneratedAt: ensured.invoiceGeneratedAt || new Date(),
+          invoiceGeneratedBy: ensured.invoiceGeneratedBy || req.user.name || req.user.role || 'Shopkeeper',
+          handoverWithInvoice: handover
+        }
+      },
+      { new: true }
+    );
+
+    const payload = await buildInvoicePayload(updated);
+    emitRealtimeEvent('order:updated', {
+      orderId: updated.id,
+      storeId: updated.storeId,
+      orderStatus: updated.orderStatus,
+      invoiceNumber: updated.invoiceNumber
+    });
+
+    return res.json({
+      success: true,
+      invoiceNumber: updated.invoiceNumber,
+      handoverWithInvoice: updated.handoverWithInvoice,
+      invoice: payload
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/orders/:id/invoice/json (Structured Blinkit Tax Invoice JSON for Mobile App & Web Portal)
+router.get('/:id/invoice/json', authMiddleware, async (req, res) => {
+  try {
+    if (!isMongoConnected) return res.status(503).json({ error: 'Database unavailable' });
+    const order = await Order.findOne({ id: req.params.id });
+    if (!order) return res.status(404).json({ error: 'Order not found' });
+
+    const allowed = await authorizeOrderInvoiceAccess(req, order);
+    if (!allowed) return res.status(403).json({ error: 'Forbidden.' });
+
+    const statusUpper = (order.orderStatus || order.status || '').toUpperCase();
+    if (statusUpper === 'CANCELLED') {
+      return res.status(400).json({ error: 'Tax Invoice is not available for cancelled orders.' });
+    }
+
+    const payload = await buildInvoicePayload(order, { autoEnsureInvoice: true });
+    return res.json(payload);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/orders/:id/invoice (Printable / Downloadable Blinkit Tax Invoice HTML Document)
+router.get('/:id/invoice', authMiddleware, async (req, res) => {
+  try {
+    if (!isMongoConnected) return res.status(503).json({ error: 'Database unavailable' });
+    const order = await Order.findOne({ id: req.params.id });
+    if (!order) return res.status(404).send('Order not found');
+
+    const allowed = await authorizeOrderInvoiceAccess(req, order);
+    if (!allowed) return res.status(403).send('Forbidden');
+
+    const statusUpper = (order.orderStatus || order.status || '').toUpperCase();
+    if (statusUpper === 'CANCELLED') {
+      return res.status(400).send('Tax Invoice is not available for cancelled orders.');
+    }
+
+    const payload = await buildInvoicePayload(order, { autoEnsureInvoice: true });
+    const autoPrint = req.query.print === '1' || req.query.print === 'true';
+    const html = renderBlinkitInvoiceHtml(payload, { autoPrint });
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.send(html);
+  } catch (err) {
+    return res.status(500).send(`Failed to render invoice: ${err.message}`);
   }
 });
 
@@ -684,6 +833,15 @@ router.post('/:id/verify-delivery-otp', authMiddleware, async (req, res) => {
     order.status = 'DELIVERED';
     order.deliveredAt = new Date();
     order.etaMinutes = 0;
+    order.handoverWithInvoice = true;
+    if (!order.invoiceNumber) {
+      const withInv = await ensureOrderInvoice(order, 'System Delivery');
+      if (withInv?.invoiceNumber) {
+        order.invoiceNumber = withInv.invoiceNumber;
+        order.invoiceGeneratedAt = withInv.invoiceGeneratedAt || new Date();
+        order.invoiceGeneratedBy = withInv.invoiceGeneratedBy || 'System Delivery';
+      }
+    }
     if (order.paymentMethod === 'COD') {
       order.paymentStatus = 'SUCCESS';
     }

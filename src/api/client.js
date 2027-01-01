@@ -508,5 +508,70 @@ export const apiClient = {
       body: JSON.stringify({ image, storeId, visualHint })
     });
     return await res.json();
+  },
+
+  async updateProductTax(id, taxData) {
+    const res = await fetch(`${API_BASE_URL}/products/${encodeURIComponent(id)}/tax`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(taxData)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to update HSN / GST details');
+    return data;
+  },
+
+  async generateOrderInvoice(orderId, handoverWithInvoice = true) {
+    const res = await fetch(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}/invoice/generate`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ handoverWithInvoice })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to generate invoice');
+    return data;
+  },
+
+  async getOrderInvoiceJson(orderId) {
+    const res = await fetch(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}/invoice/json`, {
+      headers: getHeaders()
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to fetch invoice');
+    return data;
+  },
+
+  openOrderInvoiceWindow(orderId, { autoPrint = false } = {}) {
+    const token = localStorage.getItem('token') || '';
+    const qs = new URLSearchParams();
+    if (token) qs.set('token', token);
+    if (autoPrint) qs.set('print', '1');
+    const url = `${API_BASE_URL}/orders/${encodeURIComponent(orderId)}/invoice?${qs.toString()}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  },
+
+  async getCollectionReport(params = {}) {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    });
+    const res = await fetch(`${API_BASE_URL}/analytics/reports?${qs.toString()}`, {
+      headers: getHeaders()
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to load collection report');
+    return data;
+  },
+
+  downloadCollectionCsv(type = 'orders', params = {}) {
+    const token = localStorage.getItem('token') || '';
+    const qs = new URLSearchParams();
+    qs.set('type', type);
+    if (token) qs.set('token', token);
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    });
+    const url = `${API_BASE_URL}/analytics/reports/export.csv?${qs.toString()}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
   }
 };

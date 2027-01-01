@@ -394,6 +394,44 @@ class ApiService {
     return null;
   }
 
+  static String getOrderInvoiceUrl(String orderId, {bool autoPrint = false}) {
+    final encodedId = Uri.encodeComponent(orderId);
+    final tok = _token ?? '';
+    final printParam = autoPrint ? '&print=1' : '';
+    return '$baseUrl/orders/$encodedId/invoice?token=${Uri.encodeComponent(tok)}$printParam';
+  }
+
+  static Future<Map<String, dynamic>?> getOrderInvoiceJson(String orderId) async {
+    try {
+      final encodedId = Uri.encodeComponent(orderId);
+      final response = await http
+          .get(Uri.parse('$baseUrl/orders/$encodedId/invoice/json'), headers: _headers)
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode == 200) {
+        final dynamic data = json.decode(response.body);
+        if (data is Map) return Map<String, dynamic>.from(data);
+      }
+    } catch (e) {
+      print('Get order invoice JSON error: $e');
+    }
+    return null;
+  }
+
+  static Future<String?> getOrderInvoiceHtml(String orderId) async {
+    try {
+      final encodedId = Uri.encodeComponent(orderId);
+      final response = await http
+          .get(Uri.parse('$baseUrl/orders/$encodedId/invoice'), headers: _headers)
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        return response.body;
+      }
+    } catch (e) {
+      print('Get order invoice HTML error: $e');
+    }
+    return null;
+  }
+
   static Future<List<StoreBranch>> getStores() async {
     try {
       final response = await _getWithFallback('/stores');

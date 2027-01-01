@@ -7,6 +7,10 @@ const orderItemSchema = new mongoose.Schema({
   unitPrice: { type: Number, required: true },
   total: { type: Number, required: true },
   unit: { type: String, default: '' },
+  mrp: { type: Number, default: 0 },
+  hsnCode: { type: String, default: '' },
+  gstRate: { type: Number, default: null },
+  upc: { type: String, default: '' },
   // Keeping id and price temporarily for backwards compatibility with Flutter models
   id: { type: String },
   price: { type: Number }
@@ -50,6 +54,10 @@ const orderSchema = new mongoose.Schema({
   deliveryOtp: { type: String, default: null },
   deliveryOtpExpiresAt: { type: Date, default: null },
   deliveredAt: { type: Date, default: null },
+  invoiceNumber: { type: String, default: '' },
+  invoiceGeneratedAt: { type: Date, default: null },
+  invoiceGeneratedBy: { type: String, default: '' },
+  handoverWithInvoice: { type: Boolean, default: false },
   riderLocation: {
     lat: { type: Number, default: null },
     lng: { type: Number, default: null },

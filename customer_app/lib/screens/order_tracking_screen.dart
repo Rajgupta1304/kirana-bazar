@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import '../models.dart';
 import '../api_service.dart';
 import '../theme.dart';
+import '../app_localizations.dart';
+import 'tax_invoice_screen.dart';
 
 class OrderTrackingScreen extends StatefulWidget {
   final Order order;
@@ -248,6 +250,32 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with SingleTi
                   ? 'Delivered at ${currentOrder.deliveredAt}'
                   : 'Verified & received with Delivery OTP',
               style: const TextStyle(fontSize: 13, color: Colors.white70, fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => TaxInvoiceScreen(orderId: currentOrder.id),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: const Color(0xFF047857),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                icon: const Icon(Icons.download_rounded, size: 19, color: Color(0xFF047857)),
+                label: Text(
+                  context.tr('download_invoice'),
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: Color(0xFF047857)),
+                ),
+              ),
             ),
           ],
         ),
@@ -973,6 +1001,16 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with SingleTi
               ],
             ),
           ],
+          if (currentOrder.walletUsed > 0) ...[
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Kirana Cash Wallet Paid', style: TextStyle(fontSize: 12, color: Color(0xFF0C831F), fontWeight: FontWeight.w600)),
+                Text('-₹${currentOrder.walletUsed.toStringAsFixed(0)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0C831F))),
+              ],
+            ),
+          ],
           const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -981,6 +1019,16 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with SingleTi
               Text(currentOrder.paymentMethod, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
             ],
           ),
+          if (currentOrder.invoiceNumber.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Tax Invoice No.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                Text(currentOrder.invoiceNumber, style: const TextStyle(fontSize: 11.5, fontFamily: 'monospace', fontWeight: FontWeight.w800, color: Color(0xFF0C831F))),
+              ],
+            ),
+          ],
           const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -992,6 +1040,39 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> with SingleTi
               ),
             ],
           ),
+          if (currentOrder.status.toUpperCase() != 'CANCELLED' &&
+              (currentOrder.status.toUpperCase() == 'DELIVERED' ||
+                  currentOrder.invoiceNumber.isNotEmpty ||
+                  ['PACKED', 'READY_FOR_PICKUP', 'ASSIGNED_TO_RIDER', 'PICKED_UP', 'OUT_FOR_DELIVERY']
+                      .contains(currentOrder.status.toUpperCase()))) ...[
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => TaxInvoiceScreen(orderId: currentOrder.id),
+                    ),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: Color(0xFF0C831F), width: 1.5),
+                  backgroundColor: const Color(0xFFF0FDF4),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                icon: const Icon(Icons.receipt_long_rounded, size: 18, color: Color(0xFF0C831F)),
+                label: Text(
+                  currentOrder.status.toUpperCase() == 'DELIVERED'
+                      ? context.tr('download_invoice')
+                      : context.tr('view_invoice'),
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF0C831F)),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

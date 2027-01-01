@@ -15,6 +15,9 @@ const productSchema = new mongoose.Schema({
   image: { type: String, required: true }, // Keep primary image for backwards compat
   description: { type: String, default: '' },
   barcode: { type: String, default: '' },
+  upc: { type: String, default: '' },
+  hsnCode: { type: String, default: '' },
+  gstRate: { type: Number, default: null },
   isActive: { type: Boolean, default: true },
   isAnimation: { type: Boolean, default: false }, // Flag for animation image (GIF/animated WebP)
   visibleBranches: [{ type: String }], // Array of store IDs or ['all']

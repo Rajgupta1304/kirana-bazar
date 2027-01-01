@@ -5,7 +5,18 @@ import { apiClient } from '../../api/client';
 export default function StoreManager({ onRefresh }) {
   const [stores, setStores] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formData, setFormData] = useState({ name: '', address: '', active: true });
+  const [formData, setFormData] = useState({
+    name: '',
+    address: '',
+    legalName: 'KIRANA BAZAR COMMERCE PRIVATE LIMITED',
+    gstin: '06AAFCK9846E1ZF',
+    fssai: '10826005001354',
+    cin: 'U74140HR2024PTC055568',
+    pan: 'AAFCK9846E',
+    state: 'Haryana',
+    pincode: '122001',
+    active: true
+  });
   const [editingId, setEditingId] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -25,10 +36,32 @@ export default function StoreManager({ onRefresh }) {
   const handleOpenModal = (store = null) => {
     if (store) {
       setEditingId(store.id);
-      setFormData({ name: store.name, address: store.address?.line1 || store.address, active: store.active });
+      setFormData({
+        name: store.name || '',
+        address: store.address?.line1 || store.address || '',
+        legalName: store.legalName || 'KIRANA BAZAR COMMERCE PRIVATE LIMITED',
+        gstin: store.gstin || '06AAFCK9846E1ZF',
+        fssai: store.fssai || '10826005001354',
+        cin: store.cin || 'U74140HR2024PTC055568',
+        pan: store.pan || 'AAFCK9846E',
+        state: store.state || 'Haryana',
+        pincode: store.pincode || '122001',
+        active: store.active !== false
+      });
     } else {
       setEditingId(null);
-      setFormData({ name: '', address: '', active: true });
+      setFormData({
+        name: '',
+        address: '',
+        legalName: 'KIRANA BAZAR COMMERCE PRIVATE LIMITED',
+        gstin: '06AAFCK9846E1ZF',
+        fssai: '10826005001354',
+        cin: 'U74140HR2024PTC055568',
+        pan: 'AAFCK9846E',
+        state: 'Haryana',
+        pincode: '122001',
+        active: true
+      });
     }
     setErrorMsg('');
     setIsModalOpen(true);
@@ -84,6 +117,10 @@ export default function StoreManager({ onRefresh }) {
               <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
                 <Users className="w-3 h-3" /> ID: {store.id}
               </p>
+              <div className="mt-2.5 pt-2.5 border-t border-gray-100 text-[11px] text-gray-500 space-y-0.5">
+                <div><span className="font-bold text-gray-700">GSTIN:</span> {store.gstin || '06AAFCK9846E1ZF'}</div>
+                <div><span className="font-bold text-gray-700">FSSAI:</span> {store.fssai || '10826005001354'}</div>
+              </div>
             </div>
             
             <button
@@ -98,23 +135,34 @@ export default function StoreManager({ onRefresh }) {
 
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-center items-center p-4">
-          <div className="bg-white max-w-md w-full rounded-3xl p-6 shadow-2xl space-y-4">
-            <h3 className="font-black text-lg text-gray-900">{editingId ? 'Edit Store' : 'Create New Store'}</h3>
+          <div className="bg-white max-w-lg w-full max-h-[88vh] overflow-y-auto rounded-3xl p-6 shadow-2xl space-y-4">
+            <h3 className="font-black text-lg text-gray-900">{editingId ? 'Edit Store & Tax Invoice Settings' : 'Create New Store'}</h3>
             {errorMsg && <div className="text-red-600 text-xs font-bold">{errorMsg}</div>}
             
-            <form onSubmit={handleSubmit} className="space-y-4 text-sm">
-              <div>
-                <label className="font-bold text-gray-700 block mb-1">Store Name</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.name}
-                  onChange={e => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none"
-                />
+            <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-gray-700 block mb-1">Store / Branch Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.name}
+                    onChange={e => setFormData({ ...formData, name: e.target.value })}
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-gray-700 block mb-1">Seller Legal Entity Name</label>
+                  <input
+                    type="text"
+                    value={formData.legalName}
+                    onChange={e => setFormData({ ...formData, legalName: e.target.value })}
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none"
+                  />
+                </div>
               </div>
               <div>
-                <label className="font-bold text-gray-700 block mb-1">Store Address</label>
+                <label className="font-bold text-gray-700 block mb-1">Full Store Address (Printed on Tax Invoice) *</label>
                 <input
                   type="text"
                   required
@@ -122,6 +170,66 @@ export default function StoreManager({ onRefresh }) {
                   onChange={e => setFormData({ ...formData, address: e.target.value })}
                   className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none"
                 />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-gray-700 block mb-1">GSTIN</label>
+                  <input
+                    type="text"
+                    value={formData.gstin}
+                    onChange={e => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-gray-700 block mb-1">FSSAI License No.</label>
+                  <input
+                    type="text"
+                    value={formData.fssai}
+                    onChange={e => setFormData({ ...formData, fssai: e.target.value })}
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none font-mono"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-gray-700 block mb-1">CIN</label>
+                  <input
+                    type="text"
+                    value={formData.cin}
+                    onChange={e => setFormData({ ...formData, cin: e.target.value.toUpperCase() })}
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-gray-700 block mb-1">PAN</label>
+                  <input
+                    type="text"
+                    value={formData.pan}
+                    onChange={e => setFormData({ ...formData, pan: e.target.value.toUpperCase() })}
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none font-mono"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-gray-700 block mb-1">State (Place of Supply)</label>
+                  <input
+                    type="text"
+                    value={formData.state}
+                    onChange={e => setFormData({ ...formData, state: e.target.value })}
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-gray-700 block mb-1">Pin Code</label>
+                  <input
+                    type="text"
+                    value={formData.pincode}
+                    onChange={e => setFormData({ ...formData, pincode: e.target.value })}
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none"
+                  />
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 <input
@@ -134,7 +242,7 @@ export default function StoreManager({ onRefresh }) {
               
               <div className="flex gap-2 pt-2">
                 <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 py-2.5 bg-gray-100 text-gray-700 font-bold rounded-xl">Cancel</button>
-                <button type="submit" className="flex-1 py-2.5 bg-green-700 text-white font-extrabold rounded-xl shadow">{editingId ? 'Save Changes' : 'Create Store'}</button>
+                <button type="submit" className="flex-1 py-2.5 bg-green-700 text-white font-extrabold rounded-xl shadow">{editingId ? 'Save Store & Tax Details' : 'Create Store'}</button>
               </div>
             </form>
           </div>

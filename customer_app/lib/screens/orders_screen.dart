@@ -6,6 +6,7 @@ import '../api_service.dart';
 import '../models.dart';
 import '../theme.dart';
 import 'order_tracking_screen.dart';
+import 'tax_invoice_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -710,8 +711,96 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       ),
                     ),
                   ],
-                  if (['DELIVERED', 'CANCELLED'].contains(order.status.toUpperCase()) && order.items.isNotEmpty) ...[
+                  if (order.invoiceNumber.isNotEmpty ||
+                      ['PACKED', 'READY_FOR_PICKUP', 'ASSIGNED_TO_RIDER', 'PICKED_UP', 'OUT_FOR_DELIVERY']
+                          .contains(order.status.toUpperCase())) ...[
                     const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => TaxInvoiceScreen(orderId: order.id),
+                            ),
+                          );
+                        },
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFF0C831F)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        icon: const Icon(Icons.receipt_long_rounded, size: 16, color: Color(0xFF0C831F)),
+                        label: Text(
+                          context.tr('view_invoice'),
+                          style: const TextStyle(color: Color(0xFF0C831F), fontWeight: FontWeight.w800, fontSize: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+
+                  Container(
+                    margin: const EdgeInsets.only(top: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.strongSaffron,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.near_me_rounded, size: 15, color: Colors.white),
+                            const SizedBox(width: 8),
+                            Text(
+                              order.status == 'OUT_FOR_DELIVERY'
+                                  ? 'Track Order & Live OTP'
+                                  : 'Track Order & Live Details',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Icon(Icons.arrow_forward_ios, size: 12, color: Colors.white),
+                      ],
+                    ),
+                  ),
+                ] else ...[
+                  // Completed Orders: Download Tax Invoice (for Delivered) + 1-Tap Reorder
+                  if (order.status.toUpperCase() == 'DELIVERED') ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 42,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => TaxInvoiceScreen(orderId: order.id),
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF0C831F),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        icon: const Icon(Icons.download_rounded, size: 17, color: Colors.white),
+                        label: Text(
+                          context.tr('download_invoice'),
+                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (['DELIVERED', 'CANCELLED'].contains(order.status.toUpperCase()) && order.items.isNotEmpty) ...[
+                    const SizedBox(height: 8),
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(
@@ -745,44 +834,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           }
                         },
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFF0C831F)),
+                          side: const BorderSide(color: AppTheme.strongSaffron),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
-                        icon: const Icon(Icons.replay_rounded, size: 16, color: Color(0xFF0C831F)),
-                        label: const Text('Reorder in 1 Tap', style: TextStyle(color: Color(0xFF0C831F), fontWeight: FontWeight.w800, fontSize: 12)),
+                        icon: const Icon(Icons.replay_rounded, size: 16, color: AppTheme.strongSaffron),
+                        label: const Text('Reorder in 1 Tap', style: TextStyle(color: AppTheme.primaryDark, fontWeight: FontWeight.w800, fontSize: 12)),
                       ),
                     ),
                   ],
-                  Container(
-                    margin: const EdgeInsets.only(top: 12),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: AppTheme.strongSaffron,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.near_me_rounded, size: 15, color: Colors.white),
-                            const SizedBox(width: 8),
-                            Text(
-                              order.status == 'OUT_FOR_DELIVERY'
-                                  ? 'Track Order & Live OTP'
-                                  : 'Track Order & Live Details',
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Icon(Icons.arrow_forward_ios, size: 12, color: Colors.white),
-                      ],
-                    ),
-                  ),
                 ],
               ],
             ),

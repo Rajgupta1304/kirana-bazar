@@ -21,7 +21,7 @@ router.get('/', async (req, res) => {
 // POST /api/stores (Admin only)
 router.post('/', authMiddleware, requireAdmin, async (req, res) => {
   try {
-    const { name, address, active } = req.body;
+    const { name, address, active, legalName, gstin, fssai, cin, pan, state, pincode, phone } = req.body;
     if (!name || !address) return res.status(400).json({ error: 'Name and address required' });
     if (!isMongoConnected) return res.status(503).json({ error: 'Database unavailable' });
 
@@ -30,6 +30,14 @@ router.post('/', authMiddleware, requireAdmin, async (req, res) => {
       name: name.trim(),
       managerId: 'system',
       address: address,
+      legalName: legalName ? String(legalName).trim() : 'KIRANA BAZAR COMMERCE PRIVATE LIMITED',
+      gstin: gstin ? String(gstin).trim().toUpperCase() : '06AAFCK9846E1ZF',
+      fssai: fssai ? String(fssai).trim() : '10826005001354',
+      cin: cin ? String(cin).trim().toUpperCase() : 'U74140HR2024PTC055568',
+      pan: pan ? String(pan).trim().toUpperCase() : 'AAFCK9846E',
+      state: state ? String(state).trim() : 'Haryana',
+      pincode: pincode ? String(pincode).trim() : '122001',
+      phone: phone ? String(phone).trim() : '',
       active: active !== undefined ? active : true
     });
     res.status(201).json(newStore);
@@ -41,13 +49,21 @@ router.post('/', authMiddleware, requireAdmin, async (req, res) => {
 // PATCH /api/stores/:id (Admin only)
 router.patch('/:id', authMiddleware, requireAdmin, async (req, res) => {
   try {
-    const { name, address, active } = req.body;
+    const { name, address, active, legalName, gstin, fssai, cin, pan, state, pincode, phone } = req.body;
     if (!isMongoConnected) return res.status(503).json({ error: 'Database unavailable' });
 
     const updateData = {};
     if (name !== undefined) updateData.name = name;
     if (address !== undefined) updateData.address = address;
     if (active !== undefined) updateData.active = active;
+    if (legalName !== undefined) updateData.legalName = String(legalName || '').trim();
+    if (gstin !== undefined) updateData.gstin = String(gstin || '').trim().toUpperCase();
+    if (fssai !== undefined) updateData.fssai = String(fssai || '').trim();
+    if (cin !== undefined) updateData.cin = String(cin || '').trim().toUpperCase();
+    if (pan !== undefined) updateData.pan = String(pan || '').trim().toUpperCase();
+    if (state !== undefined) updateData.state = String(state || '').trim();
+    if (pincode !== undefined) updateData.pincode = String(pincode || '').trim();
+    if (phone !== undefined) updateData.phone = String(phone || '').trim();
 
     const updated = await Store.findOneAndUpdate(
       { id: req.params.id },

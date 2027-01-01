@@ -388,6 +388,8 @@ class Order {
   final String driverPhone;
   final double riderLat;
   final double riderLng;
+  final String invoiceNumber;
+  final bool handoverWithInvoice;
 
   Order({
     required this.id,
@@ -415,6 +417,8 @@ class Order {
     this.driverPhone = '',
     this.riderLat = 0.0,
     this.riderLng = 0.0,
+    this.invoiceNumber = '',
+    this.handoverWithInvoice = false,
   });
 
   factory Order.fromJson(Map<String, dynamic> json) {
@@ -473,6 +477,8 @@ class Order {
       driverPhone: json['driverPhone']?.toString() ?? json['deliveryPartnerPhone']?.toString() ?? '',
       riderLat: _toDouble(riderLoc != null ? riderLoc['lat'] : json['riderLat']),
       riderLng: _toDouble(riderLoc != null ? riderLoc['lng'] : json['riderLng']),
+      invoiceNumber: json['invoiceNumber']?.toString() ?? '',
+      handoverWithInvoice: json['handoverWithInvoice'] == true || json['handoverWithInvoice']?.toString() == 'true',
     );
   }
 }

@@ -25,11 +25,16 @@ export const optionalAuthMiddleware = async (req, res, next) => {
 
 export const authMiddleware = async (req, res, next) => {
   const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+  const queryToken = typeof req.query?.token === 'string' ? req.query.token.trim() : '';
+  let token = '';
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    token = authHeader.split(' ')[1];
+  } else if (queryToken) {
+    token = queryToken;
+  }
+  if (!token) {
     return res.status(401).json({ error: 'Unauthorized. No token provided.' });
   }
-
-  const token = authHeader.split(' ')[1];
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
     req.user = decoded; // { id, role, storeId }

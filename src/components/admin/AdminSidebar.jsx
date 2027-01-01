@@ -17,7 +17,8 @@ import {
   X,
   User,
   DollarSign,
-  Image as ImageIcon
+  Image as ImageIcon,
+  FileBarChart2
 } from 'lucide-react';
 
 export default function AdminSidebar({
@@ -63,6 +64,12 @@ export default function AdminSidebar({
           id: 'dashboard',
           label: 'Dashboard',
           icon: LayoutDashboard,
+          roles: ['Admin', 'Super Admin', 'Shopkeeper', 'Store Manager']
+        },
+        {
+          id: 'reports',
+          label: 'Reports & Collection',
+          icon: FileBarChart2,
           roles: ['Admin', 'Super Admin', 'Shopkeeper', 'Store Manager']
         }
       ]
